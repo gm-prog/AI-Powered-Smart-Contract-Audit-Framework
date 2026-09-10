@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { FuzzingResult, VirtualEvmState } from '../types';
 import { Terminal, ShieldAlert, ShieldCheck, Zap, Activity, AlertTriangle, ArrowRight, Play, CheckCircle2, XCircle } from 'lucide-react';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface FuzzingAndEvmSandboxProps {
   fuzzingResult: FuzzingResult;
@@ -76,6 +77,11 @@ export const FuzzingAndEvmSandbox: React.FC<FuzzingAndEvmSandboxProps> = ({
             </div>
           )}
         </div>
+      </div>
+
+      {/* Prominent Automated Scan Disclaimer */}
+      <div className="mt-3">
+        <AuditDisclaimerBanner variant="compact" />
       </div>
 
       {/* Local EVM Accounts & Balance Delta Grid */}

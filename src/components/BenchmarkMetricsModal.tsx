@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X, BarChart2, ShieldCheck, Zap, Award, TrendingUp, AlertTriangle } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid } from 'recharts';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface BenchmarkMetricsModalProps {
   isOpen: boolean;
@@ -104,6 +105,9 @@ export const BenchmarkMetricsModal: React.FC<BenchmarkMetricsModalProps> = ({ is
 
         {/* Modal Content */}
         <div className="p-4 space-y-4 text-[#cbd5e1]">
+          {/* Prominent Automated Scan Disclaimer */}
+          <AuditDisclaimerBanner variant="compact" />
+
           {/* Key Metric Highlights */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div className="p-3 rounded-[3px] bg-[#0e1013] border border-[#1c1e24]">

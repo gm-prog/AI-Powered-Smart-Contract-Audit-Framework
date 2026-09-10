@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { SecurityCheckItem, AttackSimulationReport } from '../types';
 import { INITIAL_SECURITY_CHECKS } from '../utils/securityAuditor';
 import { ShieldCheck, Terminal, Zap, Play } from 'lucide-react';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface SecurityHardeningDashboardProps {
   onClose?: () => void;
@@ -119,6 +120,9 @@ export const SecurityHardeningDashboard: React.FC<SecurityHardeningDashboardProp
           <span>{isSimulating ? 'Executing 20 Pentest Attacks...' : '20. Attack Your Own App (Run Full Pentest)'}</span>
         </button>
       </div>
+
+      {/* Prominent Automated Scan Disclaimer */}
+      <AuditDisclaimerBanner variant="compact" />
 
       {/* 20 Attacks Live Terminal / Log Viewer */}
       {activeLog.length > 0 && (

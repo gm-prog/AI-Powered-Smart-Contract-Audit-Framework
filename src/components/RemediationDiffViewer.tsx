@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { GitCompare, Copy, Check, ShieldCheck, Play, ArrowDown, ArrowUp } from 'lucide-react';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface RemediationDiffViewerProps {
   originalCode: string;
@@ -203,6 +204,11 @@ export const RemediationDiffViewer: React.FC<RemediationDiffViewerProps> = ({
       {/* Screen Reader Live Region */}
       <div className="sr-only" aria-live="polite">
         {`Displaying code diff in ${viewMode} mode. Total patched lines: ${patchedLines.length}. ${additionIndices.length} security hardening modifications applied.`}
+      </div>
+
+      {/* Prominent Automated Scan Disclaimer */}
+      <div className="my-3">
+        <AuditDisclaimerBanner variant="compact" />
       </div>
 
       {/* Explanation Banner */}

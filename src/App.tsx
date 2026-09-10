@@ -13,6 +13,7 @@ import { RemediationDiffViewer } from './components/RemediationDiffViewer';
 import { SecurityHardeningDashboard } from './components/SecurityHardeningDashboard';
 import { BenchmarkMetricsModal } from './components/BenchmarkMetricsModal';
 import { ReportExportModal } from './components/ReportExportModal';
+import { AuditDisclaimerBanner } from './components/AuditDisclaimerBanner';
 import { SAMPLE_CONTRACTS } from './data/sampleContracts';
 import { AuditReport, SampleContract, ObfuscationConfig } from './types';
 import { ShieldCheck, ShieldAlert, Sparkles, Terminal, Layers, GitCompare, RefreshCw, AlertTriangle, Mail, ExternalLink, Copy, Check, Shield } from 'lucide-react';
@@ -185,6 +186,8 @@ export default function App() {
               </div>
             </div>
 
+            <AuditDisclaimerBanner />
+
             <SecurityHardeningDashboard />
           </div>
         ) : (
@@ -345,7 +348,10 @@ export default function App() {
 
               {/* Results Content Body */}
               {auditReport ? (
-                <div>
+                <div className="space-y-3">
+                  {/* Clear prominent disclaimer wherever scan results are shown */}
+                  <AuditDisclaimerBanner />
+
                   {activeResultsTab === 'vulnerabilities' && (
                     <div id="results-panel-vulnerabilities" role="tabpanel" aria-labelledby="tab-vulnerabilities">
                       <VulnerabilitiesList vulnerabilities={auditReport.vulnerabilities} />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Vulnerability, Severity } from '../types';
 import { ShieldAlert, AlertTriangle, Info, ChevronDown, ChevronRight, Zap, Cpu, Terminal, Copy, Check, ShieldCheck } from 'lucide-react';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface VulnerabilitiesListProps {
   vulnerabilities: Vulnerability[];
@@ -117,6 +118,11 @@ export const VulnerabilitiesList: React.FC<VulnerabilitiesListProps> = ({ vulner
             );
           })}
         </div>
+      </div>
+
+      {/* Prominent Automated Scan Disclaimer */}
+      <div className="mt-3">
+        <AuditDisclaimerBanner variant="compact" />
       </div>
 
       {/* Vulnerability Items List */}

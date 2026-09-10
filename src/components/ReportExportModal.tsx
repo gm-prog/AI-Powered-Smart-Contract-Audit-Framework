@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AuditReport } from '../types';
 import { X, Download, Copy, Check, FileText } from 'lucide-react';
+import { AuditDisclaimerBanner } from './AuditDisclaimerBanner';
 
 interface ReportExportModalProps {
   isOpen: boolean;
@@ -60,6 +61,10 @@ export const ReportExportModal: React.FC<ReportExportModalProps> = ({
 **Security Rating:** ${report.securityScore}/100  
 **Testnet Status:** ${report.evmState.exploitStatus} (${report.fuzzingResult.fundsDrainedEth.toFixed(2)} ETH drained)
 
+> ⚠️ **CRITICAL SECURITY NOTICE & DISCLAIMER**  
+> This is an automated tool, not a substitute for a professional security audit, and findings must be independently verified before mainnet deployment.  
+> All vulnerability classifications, invariant fuzzing traces, EVM testnet simulations, and remediation patches are generated algorithmically. Do NOT deploy unverified smart contracts or remediation code directly to mainnet without formal verification and certified human security auditor review.
+
 ---
 
 ## 1. EXECUTIVE SUMMARY
@@ -112,7 +117,12 @@ ${cleanRemediation}
 `;
   };
 
-  const currentContent = format === 'markdown' ? generateMarkdown() : JSON.stringify(report, null, 2);
+  const reportDataWithDisclaimer = {
+    disclaimer: 'This is an automated tool, not a substitute for a professional security audit, and findings must be independently verified before mainnet deployment.',
+    ...report,
+  };
+
+  const currentContent = format === 'markdown' ? generateMarkdown() : JSON.stringify(reportDataWithDisclaimer, null, 2);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(currentContent);
@@ -220,6 +230,11 @@ ${cleanRemediation}
               <span>Download</span>
             </button>
           </div>
+        </div>
+
+        {/* Prominent Automated Scan Disclaimer */}
+        <div className="px-3 sm:px-3.5 pt-2.5 bg-[#111317]">
+          <AuditDisclaimerBanner variant="compact" />
         </div>
 
         {/* Content Viewer */}
