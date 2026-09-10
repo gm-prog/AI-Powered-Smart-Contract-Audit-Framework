@@ -1,0 +1,107 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint, Typecheck, Test & Build
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [20.x, 22.x]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Run Linter (Syntax & Code Standards)
+        run: npm run lint
+
+      - name: Run TypeScript Typecheck
+        run: npm run typecheck
+
+      - name: Run Unit & Integration Test Suite
+        run: npm run test
+        env:
+          NODE_ENV: test
+          LOG_LEVEL: warn
+
+      - name: Build Production Bundle (Client SPA + Node Server)
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: Verify Build Artifacts
+        run: |
+          test -f dist/index.html || { echo "Missing dist/index.html"; exit 1; }
+          test -f dist/server.cjs || { echo "Missing dist/server.cjs"; exit 1; }
+          echo "Production artifacts verified successfully."
+
+  docker-dryrun:
+    name: Container Build Verification
+    needs: validate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+          cache: 'npm'
+
+      - name: Install & Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Verify Health Check Response
+        run: |
+          export NODE_ENV=production
+          export PORT=3000
+          node dist/server.cjs &
+          SERVER_PID=$!
+          sleep 3
+
+          echo "Pinging /api/health/live..."
+          LIVE_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health/live)
+          if [ "$LIVE_STATUS" != "200" ]; then
+            echo "Liveness check failed with status $LIVE_STATUS"
+            kill $SERVER_PID
+            exit 1
+          fi
+
+          echo "Pinging /api/health..."
+          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health)
+          if [ "$HEALTH_STATUS" != "200" ]; then
+            echo "Health check failed with status $HEALTH_STATUS"
+            kill $SERVER_PID
+            exit 1
+          fi
+
+          echo "Subsystem diagnostics check:"
+          curl -s http://127.0.0.1:3000/api/health | grep -q '"status":"ok"' || { echo "Health JSON did not report status ok"; kill $SERVER_PID; exit 1; }
+
+          kill $SERVER_PID
+          echo "Container health check successfully verified."

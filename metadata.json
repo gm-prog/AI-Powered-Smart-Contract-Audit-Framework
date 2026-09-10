@@ -1,0 +1,6 @@
+{
+  "name": "Kimi K.3 Smart Contract Audit Platform",
+  "description": "Enterprise hybrid smart contract security audit platform combining AST parsing, static rules analysis, neural vulnerability classification, Echidna-style invariant fuzzing, and virtual EVM testnet exploit simulation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
