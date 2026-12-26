@@ -1,0 +1,100 @@
+M0.1.2 Correction Pass — Immutable GitHub Actions SHA Verification
+Generated UTC: 2026-12-26T08:02:17Z
+
+Selected action releases in workflow (before edit):
+  actions/checkout@v7
+  actions/setup-node@v7
+
+================================================================
+Repository: actions/checkout
+URL: https://github.com/actions/checkout.git
+
+$ git ls-remote https://github.com/actions/checkout.git refs/tags/v7 'refs/tags/v7^{}' refs/tags/v7.0.1 'refs/tags/v7.0.1^{}'
+3d3c42e5aac5ba805825da76410c181273ba90b1	refs/tags/v7
+3d3c42e5aac5ba805825da76410c181273ba90b1	refs/tags/v7.0.1
+
+$ git ls-remote --tags https://github.com/actions/checkout.git 'v7*'
+3d3c42e5aac5ba805825da76410c181273ba90b1	refs/tags/v7
+9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0	refs/tags/v7.0.0
+3d3c42e5aac5ba805825da76410c181273ba90b1	refs/tags/v7.0.1
+
+GitHub API: GET https://api.github.com/repos/actions/checkout/git/ref/tags/v7
+{
+  "ref": "refs/tags/v7",
+  "node_id": "MDM6UmVmMTk3ODE0NjI5OnJlZnMvdGFncy92Nw==",
+  "url": "https://api.github.com/repos/actions/checkout/git/refs/tags/v7",
+  "object": {
+    "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "type": "commit",
+    "url": "https://api.github.com/repos/actions/checkout/git/commits/3d3c42e5aac5ba805825da76410c181273ba90b1"
+  }
+}
+
+
+GitHub API: GET https://api.github.com/repos/actions/checkout/git/ref/tags/v7.0.1
+{"ref":"refs/tags/v7.0.1","node_id":"MDM6UmVmMTk3ODE0NjI5OnJlZnMvdGFncy92Ny4wLjE=","url":"https://api.github.com/repos/actions/checkout/git/refs/tags/v7.0.1","object":{"sha":"3d3c42e5aac5ba805825da76410c181273ba90b1","type":"commit","url":"https://api.github.com/repos/actions/checkout/git/commits/3d3c42e5aac5ba805825da76410c181273ba90b1"}}
+
+================================================================
+Repository: actions/setup-node
+URL: https://github.com/actions/setup-node.git
+
+$ git ls-remote https://github.com/actions/setup-node.git refs/tags/v7 'refs/tags/v7^{}' refs/tags/v7.2.0 'refs/tags/v7.2.0^{}'
+8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce	refs/tags/v7
+8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce	refs/tags/v7.2.0
+
+$ git ls-remote --tags https://github.com/actions/setup-node.git 'v7*'
+8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce	refs/tags/v7
+820762786026740c76f36085b0efc47a31fe5020	refs/tags/v7.0.0
+949feb2413d6458794dcd2491c4babbbce0c15c1	refs/tags/v7.1.0
+8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce	refs/tags/v7.2.0
+
+GitHub API: GET https://api.github.com/repos/actions/setup-node/git/ref/tags/v7
+{
+  "ref": "refs/tags/v7",
+  "node_id": "MDM6UmVmMTg5NDc2OTA0OnJlZnMvdGFncy92Nw==",
+  "url": "https://api.github.com/repos/actions/setup-node/git/refs/tags/v7",
+  "object": {
+    "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "type": "commit",
+    "url": "https://api.github.com/repos/actions/setup-node/git/commits/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+  }
+}
+
+
+GitHub API: GET https://api.github.com/repos/actions/setup-node/git/ref/tags/v7.2.0
+{
+  "ref": "refs/tags/v7.2.0",
+  "node_id": "MDM6UmVmMTg5NDc2OTA0OnJlZnMvdGFncy92Ny4yLjA=",
+  "url": "https://api.github.com/repos/actions/setup-node/git/refs/tags/v7.2.0",
+  "object": {
+    "sha": "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+    "type": "commit",
+    "url": "https://api.github.com/repos/actions/setup-node/git/commits/8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce"
+  }
+}
+
+
+================================================================
+Cross-check summary (computed from API + ls-remote):
+actions/checkout@v7:
+  ls-remote refs/tags/v7: 3d3c42e5aac5ba805825da76410c181273ba90b1
+  GitHub API ref object.sha:   3d3c42e5aac5ba805825da76410c181273ba90b1 (type=commit)
+  Dereference:                 lightweight tag; ref object.type=commit, no annotated tag object to peel; ls-remote reported no peeled refs/tags/v7^{} line
+  Resolved commit SHA:         3d3c42e5aac5ba805825da76410c181273ba90b1
+  GitHub commits API echo:     3d3c42e5aac5ba805825da76410c181273ba90b1
+  Release tag v7.0.1 points to same SHA: True
+  Verification:                PASS
+  Full 40-char SHA:            3d3c42e5aac5ba805825da76410c181273ba90b1
+actions/setup-node@v7:
+  ls-remote refs/tags/v7: 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  GitHub API ref object.sha:   8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce (type=commit)
+  Dereference:                 lightweight tag; ref object.type=commit, no annotated tag object to peel; ls-remote reported no peeled refs/tags/v7^{} line
+  Resolved commit SHA:         8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  GitHub commits API echo:     8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  Release tag v7.2.0 points to same SHA: True
+  Verification:                PASS
+  Full 40-char SHA:            8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+
+Workflow uses fields to apply:
+  actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7 (v7.0.1)
+  actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7 (v7.2.0)

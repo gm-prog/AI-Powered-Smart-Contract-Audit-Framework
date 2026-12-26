@@ -1,0 +1,234 @@
+M0.1.2 Correction Pass — Production Profile / Runtime Configuration Review
+Generated UTC: 2026-12-26T08:12:18Z
+
+Scope inspected (working tree, unmodified application source):
+  server/config.ts
+  server.ts (route /api/config, health routes, startup/static serving)
+  .github/workflows/ci.yml (production-runtime-smoke job only)
+
+1. Configuration resolver source (server/config.ts:40-46):
+      40	function resolveEnvironment(): AppEnvironment {
+      41	  const envVar = (process.env.APP_ENV || process.env.NODE_ENV || 'development').toLowerCase();
+      42	  if (envVar.startsWith('prod')) return 'production';
+      43	  if (envVar.startsWith('stag')) return 'staging';
+      44	  if (envVar.startsWith('test')) return 'test';
+      45	  return 'development';
+      46	}
+
+  Configuration singleton (server/config.ts:123):
+     123	export const serverConfig = loadServerConfig();
+
+  Finding: resolveEnvironment() uses (process.env.APP_ENV || process.env.NODE_ENV || 'development').
+  APP_ENV takes precedence over NODE_ENV. Setting only NODE_ENV=production is insufficient if
+  APP_ENV is set to another value. Setting both to production deterministically selects the
+  production profile. serverConfig is instantiated at module import, so the runtime process
+  must have both variables set before node dist/server.js starts.
+
+2. Startup path and production branch:
+      11	import { serverConfig } from './server/config';
+      12	import { logger, requestLoggerMiddleware } from './server/logger';
+      13	
+      14	const __filename = fileURLToPath(import.meta.url);
+      15	const __dirname = path.dirname(__filename);
+      16	
+      17	async function startServer() {
+      18	  const app = express();
+      19	  const PORT = serverConfig.port;
+     952	  // Vite middleware in dev / static in prod
+     953	  if (process.env.NODE_ENV !== 'production') {
+     954	    const { createServer: createViteServer } = await import('vite');
+     955	    const vite = await createViteServer({
+     956	      server: { middlewareMode: true },
+     957	      appType: 'spa',
+     958	    });
+     959	    app.use(vite.middlewares);
+     960	  } else {
+     961	    const distPath = path.join(process.cwd(), 'dist');
+     962	    app.use(express.static(distPath));
+     963	    app.get('*', (req, res) => {
+     964	      res.sendFile(path.join(distPath, 'index.html'));
+     965	    });
+     966	  }
+     997	  const server = app.listen(PORT, serverConfig.host, () => {
+     998	    logger.info(`Kimi K.3 Hardened Audit Server active on http://${serverConfig.host}:${PORT}`, {
+     999	      environment: serverConfig.env,
+    1000	      port: PORT,
+    1001	      logLevel: serverConfig.logLevel,
+    1002	      logFormat: serverConfig.logFormat,
+    1003	      version: serverConfig.version,
+    1004	    });
+    1005	  });
+
+  Finding: server.ts imports the serverConfig singleton; PORT comes from it; NODE_ENV=production
+  selects static dist/ serving instead of Vite middleware; host/port come from config or default
+  0.0.0.0:3000. The production smoke job starts 'node dist/server.js'.
+
+3. /api/config route implementation (server.ts:197-216):
+     197	  // Client Runtime Configuration Endpoint (Non-sensitive configuration)
+     198	  app.get('/api/config', (req, res) => {
+     199	    res.json({
+     200	      env: serverConfig.env,
+     201	      version: serverConfig.version,
+     202	      commitSha: serverConfig.commitSha,
+     203	      appUrl: serverConfig.appUrl,
+     204	      sentry: {
+     205	        dsn: serverConfig.sentry.dsn,
+     206	        environment: serverConfig.sentry.environment,
+     207	        tracesSampleRate: serverConfig.sentry.tracesSampleRate,
+     208	      },
+     209	      rateLimits: serverConfig.rateLimits,
+     210	      features: {
+     211	        geminiAvailable: Boolean(process.env.GEMINI_API_KEY),
+     212	        inMemorySandbox: true,
+     213	        redTeamMatrixEnabled: true,
+     214	      },
+     215	    });
+     216	  });
+
+  Safety review: the route returns env, version, commitSha, appUrl, sentry (including sentry.dsn),
+  rateLimits and feature flags. sentry.dsn can contain sensitive deployment information, so the
+  smoke job MUST NOT print the /api/config response body or arbitrary fields. The workflow writes
+  the response to a private temp file and invokes Node to assert ONLY body.env === "production";
+  it logs only the HTTP status and the fixed confirmation message. No arbitrary configuration
+  values are dumped into CI logs.
+
+4. Health routes implementation (server.ts:242-317, existing assertions preserved):
+  - GET /api/health/live  returns HTTP 200 {status:'alive'} (no secrets).
+  - GET /api/health       returns HTTP 200 {status:'ok', environment: serverConfig.env, ...}
+                          when AST parser healthy; contains environment/version/subsystem status,
+                          no API keys (geminiApi status is a boolean-like label only).
+  - GET /api/health/ready returns HTTP 200 {status:'ready'} when heap below 1.5GB, else 503.
+     242	  app.get('/api/health', (req, res) => {
+     243	    const mem = process.memoryUsage();
+     244	    const astStart = Date.now();
+     245	    let astHealthy = true;
+     246	    let astError: string | null = null;
+     247	
+     248	    try {
+     249	      analyzeSolidityAST('// SPDX-License-Identifier: MIT\npragma solidity ^0.8.20;\ncontract HealthProbe {}');
+     250	    } catch (err: any) {
+     251	      astHealthy = false;
+     252	      astError = err?.message || 'AST Parser execution failed';
+     253	    }
+     254	    const astLatencyMs = Date.now() - astStart;
+     255	
+     256	    const healthStatus = astHealthy ? 'ok' : 'degraded';
+     257	    const statusCode = astHealthy ? 200 : 503;
+     258	
+     259	    res.status(statusCode).json({
+     260	      status: healthStatus,
+     261	      engine: 'Kimi K.3 Hybrid Smart Contract Security Engine',
+     262	      environment: serverConfig.env,
+     263	      version: serverConfig.version,
+     291	  // Fast Liveness Probe (Kubernetes / Cloud Run container ping)
+     292	  app.get('/api/health/live', (req, res) => {
+     293	    res.status(200).json({
+     294	      status: 'alive',
+     295	      uptimeSeconds: Math.floor(process.uptime()),
+     296	    });
+     297	  });
+     298	
+     299	  // Readiness Probe (Validates server readiness to accept traffic)
+     300	  app.get('/api/health/ready', (req, res) => {
+     301	    const mem = process.memoryUsage();
+     302	    // Verify memory pressure isn't critical (e.g. heap > 1.5GB on standard container)
+     303	    const isMemoryOk = mem.heapUsed < 1.5 * 1024 * 1024 * 1024;
+     304	
+     305	    if (isMemoryOk) {
+     306	      res.status(200).json({
+     307	        status: 'ready',
+     308	        uptimeSeconds: Math.floor(process.uptime()),
+     309	      });
+     310	    } else {
+     311	      logger.warn('Readiness probe failed: High memory pressure detected', { heapUsed: mem.heapUsed });
+     312	      res.status(503).json({
+     313	        status: 'not-ready',
+     314	        reason: 'High memory pressure',
+     315	      });
+     316	    }
+     317	  });
+     318	
+
+5. Workflow changes verified (production-runtime-smoke):
+  - Removed 'needs: validate' so job runs independently of the Node 22/24/26 validate matrix.
+  - Build step env now has NODE_ENV=production AND APP_ENV=production.
+  - Runtime script now exports NODE_ENV=production AND APP_ENV=production before starting node.
+  - Added /api/config HTTP 200 + JSON body.env === 'production' assertion (body not logged).
+  - Existing /api/health/live (alive), /api/health (ok), /api/health/ready (ready) assertions retained.
+  - Existing 30s bounded readiness poll, process liveness checks, failure diagnostics and EXIT
+    cleanup trap retained; no continue-on-error/always() added.
+
+6. Resolver precedence runtime check (disposable project dependencies; no source changes):
+  Resolver precedence checks using disposable project's tsx and server/config.ts (no source changes)
+  Local Node: v22.22.1
+  
+  [APP_ENV=production NODE_ENV=production] resolved_env=production
+  [APP_ENV unset NODE_ENV=production] resolved_env=production
+  [APP_ENV=staging NODE_ENV=production] resolved_env=staging
+  [APP_ENV=development NODE_ENV=production] resolved_env=development
+  [APP_ENV unset NODE_ENV unset] resolved_env=development
+  
+  Observation: APP_ENV takes precedence over NODE_ENV; setting both to production is required for deterministic production profile and the workflow now sets both.
+
+7. Exact extracted workflow smoke script run on disposable clean-install builds:
+  IMPORTANT: local runtime is Node v22.22.1, NOT Node 26. Node 26 runtime evidence must come from GitHub Actions.
+
+  ======================================================================
+  Exact workflow production smoke script on disposable npm-10.9.9 build
+  Project: /tmp/m012_verify/npm-10.9.9/project
+  Local runtime: v22.22.1 (NOT Node 26; local Node 22 verification only)
+  Command: bash /tmp/m012_work/smoke_step.sh (cwd=/tmp/m012_verify/npm-10.9.9/project)
+  ----------------------------------------------------------------------
+  Starting production server: node dist/server.js
+  Polling http://127.0.0.1:3000/api/health/live for readiness (timeout: 30s)...
+  Server is ready (PID 17801).
+  GET /api/health/live -> HTTP 200
+  Response body: {"status":"alive","uptimeSeconds":1}
+  Validated /api/health/live JSON status="alive".
+  GET /api/health -> HTTP 200
+  Response body: {"status":"ok","engine":"Kimi K.3 Hybrid Smart Contract Security Engine","environment":"production","version":"1.0.0","commitSha":"development-build","uptimeSeconds":2,"timestamp":"2026-12-26T08:11:48.980Z","subsystems":{"astParser":{"status":"healthy","latencyMs":5,"error":null},"evmSimulator":{"status":"healthy","mode":"in-memory-sandbox","fuzzingEnabled":true},"geminiAi":{"status":"fallback-heuristics-only","model":"gemini-2.5-flash"},"processMemory":{"heapUsedMb":11,"heapTotalMb":29,"rssMb":87}}}
+  Validated /api/health JSON status="ok".
+  GET /api/health/ready -> HTTP 200
+  Response body: {"status":"ready","uptimeSeconds":2}
+  Validated /api/health/ready JSON status="ready".
+  GET /api/config -> HTTP 200
+  Validated /api/config env="production" (response body not logged).
+  Production runtime smoke test passed.
+  Stopping server process 17801...
+  ----------------------------------------------------------------------
+  [smoke exit code: 0]
+  
+  ======================================================================
+  Exact workflow production smoke script on disposable npm-11.21.3 build
+  Project: /tmp/m012_verify/npm-11.21.3/project
+  Local runtime: v22.22.1 (NOT Node 26; local Node 22 verification only)
+  Command: bash /tmp/m012_work/smoke_step.sh (cwd=/tmp/m012_verify/npm-11.21.3/project)
+  ----------------------------------------------------------------------
+  Starting production server: node dist/server.js
+  Polling http://127.0.0.1:3000/api/health/live for readiness (timeout: 30s)...
+  Server is ready (PID 17854).
+  GET /api/health/live -> HTTP 200
+  Response body: {"status":"alive","uptimeSeconds":1}
+  Validated /api/health/live JSON status="alive".
+  GET /api/health -> HTTP 200
+  Response body: {"status":"ok","engine":"Kimi K.3 Hybrid Smart Contract Security Engine","environment":"production","version":"1.0.0","commitSha":"development-build","uptimeSeconds":1,"timestamp":"2026-12-26T08:11:52.169Z","subsystems":{"astParser":{"status":"healthy","latencyMs":4,"error":null},"evmSimulator":{"status":"healthy","mode":"in-memory-sandbox","fuzzingEnabled":true},"geminiAi":{"status":"fallback-heuristics-only","model":"gemini-2.5-flash"},"processMemory":{"heapUsedMb":11,"heapTotalMb":29,"rssMb":91}}}
+  Validated /api/health JSON status="ok".
+  GET /api/health/ready -> HTTP 200
+  Response body: {"status":"ready","uptimeSeconds":1}
+  Validated /api/health/ready JSON status="ready".
+  GET /api/config -> HTTP 200
+  Validated /api/config env="production" (response body not logged).
+  Production runtime smoke test passed.
+  Stopping server process 17854...
+  ----------------------------------------------------------------------
+  [smoke exit code: 0]
+  
+
+8. Production profile verification conclusions:
+  [PASS] Source resolver behavior understood and documented.
+  [PASS] Workflow production build and runtime process both explicitly set APP_ENV=production and NODE_ENV=production.
+  [PASS] Exact workflow smoke script passes on clean npm 10.9.9 and npm 11.21.3 builds (Node 22.22.1 local).
+  [PASS] /api/config returned HTTP 200 and body.env === production; full body was not logged.
+  [PASS] Existing health endpoints returned HTTP 200 with alive/ok/ready and server cleanup stopped process.
+  [PENDING EXTERNAL] Node 26.x execution of this job in GitHub Actions has not run yet and is not claimed locally.
+  [PASS] No application source, tests, package.json, bun.lock or documentation were modified.

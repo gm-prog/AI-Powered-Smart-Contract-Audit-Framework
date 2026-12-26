@@ -1,0 +1,240 @@
+M0.1.2 Correction Pass — Independent Lockfile Structural Analysis
+Generated UTC: 2026-12-26T08:01:56Z
+
+Inputs (read-only; working tree not modified):
+  HEAD:package-lock.json   /tmp/m012_work/head-package-lock.json  sha256=3204802f91e7acd57e805532d16a7c32b5c24f7a24cb8b89d3874f891ba4edc9  bytes=69930
+  current package-lock.json /tmp/m012_work/current-package-lock.json  sha256=a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f  bytes=117769
+  current package.json      /tmp/m012_work/package.json  sha256=d0e201e34439fe03aefcb81f64e92888ee81bd9b814dadda5314794f06c52ce9  bytes=1192
+
+Top-level lockfile metadata:
+  lockfileVersion: base=3 current=3 changed=False
+  name: base="react-example" current="react-example" changed=False
+  requires: base=true current=true changed=False
+  version: base="0.0.0" current="0.0.0" changed=False
+
+Package record counts:
+  Base packages entries (including root ""):     271
+  Current packages entries (including root ""):  370
+  Base non-root package records:                 270
+  Current non-root package records:              369
+  Added records:                                 99
+  Removed records:                               0
+  Modified shared non-root records (deep equal): 0
+  Root record changed:                           False
+
+Added record grouping:
+  @esbuild/*: 50
+  @rollup/*: 23
+  @tailwindcss/oxide*: 10
+  lightningcss*: 9
+  nested (tsx/esbuild or bundled): 6
+  other: fsevents: 1
+
+Added record field frequency:
+  bundleDependencies: 1
+  cpu: 92
+  dependencies: 6
+  engines: 70
+  funding: 10
+  hasInstallScript: 1
+  inBundle: 6
+  integrity: 93
+  libc: 15
+  license: 99
+  optional: 99
+  os: 92
+  peerDependencies: 1
+  resolved: 93
+  version: 99
+
+Root package record:
+  base root == current root: True
+  root keys: ['dependencies', 'devDependencies', 'name', 'version']
+  root name/version match package.json: True (react-example@0.0.0)
+  root dependencies match package.json: True (11 entries)
+  root devDependencies match package.json: True (10 entries)
+  package.json overrides present: {"qs": "^6.14.0"}
+  root overrides field: absent (lockfile root record has no overrides key; unchanged from baseline)
+
+Existing shared non-root record field preservation (270 records):
+  bin: records_with_field_in_base=17 changed_records=0
+  cpu: records_with_field_in_base=9 changed_records=0
+  dependencies: records_with_field_in_base=112 changed_records=0
+  dev: records_with_field_in_base=26 changed_records=0
+  devOptional: records_with_field_in_base=6 changed_records=0
+  engines: records_with_field_in_base=146 changed_records=0
+  funding: records_with_field_in_base=36 changed_records=0
+  hasInstallScript: records_with_field_in_base=4 changed_records=0
+  integrity: records_with_field_in_base=4 changed_records=0
+  license: records_with_field_in_base=267 changed_records=0
+  optional: records_with_field_in_base=9 changed_records=0
+  optionalDependencies: records_with_field_in_base=7 changed_records=0
+  os: records_with_field_in_base=9 changed_records=0
+  peer: records_with_field_in_base=1 changed_records=0
+  peerDependencies: records_with_field_in_base=21 changed_records=0
+  peerDependenciesMeta: records_with_field_in_base=11 changed_records=0
+  resolved: records_with_field_in_base=4 changed_records=0
+  version: records_with_field_in_base=270 changed_records=0
+  workspaces: records_with_field_in_base=2 changed_records=0
+  Deep-equality result: modified_records=0 (versions, resolved URLs, integrity hashes, dependency maps, peer/optional metadata, all other fields unchanged)
+
+Added resolved/integrity/optional graph:
+  optional=true: 99/99
+  resolved present: 93; all registry.npmjs.org: True
+  integrity present: 93; valid sha512 base64 64-byte digests: 93/93
+  resolved URLs matching npm registry dist.tarball: 93/93
+  integrity values matching npm registry dist.integrity: 93/93
+  non-bundle added names referenced in optionalDependencies: 93/93
+
+Registry metadata cross-check for every added package@version (99 distinct pairs):
+  fields compared: {'os': 99, 'cpu': 99, 'libc': 99, 'version': 99, 'license': 99, 'engines': 70, 'resolved': 93, 'integrity': 93, 'dependencies': 6, 'bundleDependencies': 1, 'peerDependencies': 1, 'funding': 10, 'hasInstallScript': 1}
+  total mismatches: 0
+  Compared fields: version, license, engines, os, cpu, libc, resolved(tarball), integrity, dependencies, optionalDependencies, peerDependencies, peerDependenciesMeta, funding, bundleDependencies, hasInstallScript.
+
+Six inBundle records:
+  count: 6 (base inBundle count=0, current total=6)
+  parent: node_modules/@tailwindcss/oxide-wasm32-wasi
+  parent bundleDependencies: ["@napi-rs/wasm-runtime", "@emnapi/core", "@emnapi/runtime", "@tybys/wasm-util", "@emnapi/wasi-threads", "tslib"]
+  inBundle names: ["@emnapi/core", "@emnapi/runtime", "@emnapi/wasi-threads", "@napi-rs/wasm-runtime", "@tybys/wasm-util", "tslib"]
+  all nested under parent node_modules/: True
+  all optional:true: True
+  all without resolved/integrity: True
+  set matches parent bundleDependencies exactly: True
+  records:
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core: {"dependencies": {"@emnapi/wasi-threads": "1.2.2", "tslib": "^2.4.0"}, "inBundle": true, "license": "MIT", "optional": true, "version": "1.11.1"}
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime: {"dependencies": {"tslib": "^2.4.0"}, "inBundle": true, "license": "MIT", "optional": true, "version": "1.11.1"}
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads: {"dependencies": {"tslib": "^2.4.0"}, "inBundle": true, "license": "MIT", "optional": true, "version": "1.2.2"}
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime: {"dependencies": {"@tybys/wasm-util": "^0.10.1"}, "funding": {"type": "github", "url": "https://github.com/sponsors/Brooooooklyn"}, "inBundle": true, "license": "MIT", "optional": true, "peerDependencies": {"@emnapi/core": "^1.7.1", "@emnapi/runtime": "^1.7.1"}, "version": "1.1.4"}
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util: {"dependencies": {"tslib": "^2.4.0"}, "inBundle": true, "license": "MIT", "optional": true, "version": "0.10.2"}
+    node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib: {"inBundle": true, "license": "0BSD", "optional": true, "version": "2.8.1"}
+
+Registry origin / non-registry source checks:
+  Current resolved URLs count: 97; non-registry count: 0
+  Base resolved URLs count: 4; non-registry count: 0
+  Current non-registry source patterns (git/file/link/http): []
+  Base non-registry source patterns (git/file/link/http): []
+  Current records with link:true: []
+
+Complete added record keys (99):
+  node_modules/@esbuild/aix-ppc64@0.25.12 [optional os=aix cpu=ppc64]
+  node_modules/@esbuild/android-arm@0.25.12 [optional os=android cpu=arm]
+  node_modules/@esbuild/android-arm64@0.25.12 [optional os=android cpu=arm64]
+  node_modules/@esbuild/android-x64@0.25.12 [optional os=android cpu=x64]
+  node_modules/@esbuild/darwin-arm64@0.25.12 [optional os=darwin cpu=arm64]
+  node_modules/@esbuild/darwin-x64@0.25.12 [optional os=darwin cpu=x64]
+  node_modules/@esbuild/freebsd-arm64@0.25.12 [optional os=freebsd cpu=arm64]
+  node_modules/@esbuild/freebsd-x64@0.25.12 [optional os=freebsd cpu=x64]
+  node_modules/@esbuild/linux-arm@0.25.12 [optional os=linux cpu=arm]
+  node_modules/@esbuild/linux-arm64@0.25.12 [optional os=linux cpu=arm64]
+  node_modules/@esbuild/linux-ia32@0.25.12 [optional os=linux cpu=ia32]
+  node_modules/@esbuild/linux-loong64@0.25.12 [optional os=linux cpu=loong64]
+  node_modules/@esbuild/linux-mips64el@0.25.12 [optional os=linux cpu=mips64el]
+  node_modules/@esbuild/linux-ppc64@0.25.12 [optional os=linux cpu=ppc64]
+  node_modules/@esbuild/linux-riscv64@0.25.12 [optional os=linux cpu=riscv64]
+  node_modules/@esbuild/linux-s390x@0.25.12 [optional os=linux cpu=s390x]
+  node_modules/@esbuild/netbsd-arm64@0.25.12 [optional os=netbsd cpu=arm64]
+  node_modules/@esbuild/netbsd-x64@0.25.12 [optional os=netbsd cpu=x64]
+  node_modules/@esbuild/openbsd-arm64@0.25.12 [optional os=openbsd cpu=arm64]
+  node_modules/@esbuild/openbsd-x64@0.25.12 [optional os=openbsd cpu=x64]
+  node_modules/@esbuild/openharmony-arm64@0.25.12 [optional os=openharmony cpu=arm64]
+  node_modules/@esbuild/sunos-x64@0.25.12 [optional os=sunos cpu=x64]
+  node_modules/@esbuild/win32-arm64@0.25.12 [optional os=win32 cpu=arm64]
+  node_modules/@esbuild/win32-ia32@0.25.12 [optional os=win32 cpu=ia32]
+  node_modules/@esbuild/win32-x64@0.25.12 [optional os=win32 cpu=x64]
+  node_modules/@rollup/rollup-android-arm-eabi@4.63.1 [optional os=android cpu=arm]
+  node_modules/@rollup/rollup-android-arm64@4.63.1 [optional os=android cpu=arm64]
+  node_modules/@rollup/rollup-darwin-arm64@4.63.1 [optional os=darwin cpu=arm64]
+  node_modules/@rollup/rollup-darwin-x64@4.63.1 [optional os=darwin cpu=x64]
+  node_modules/@rollup/rollup-freebsd-arm64@4.63.1 [optional os=freebsd cpu=arm64]
+  node_modules/@rollup/rollup-freebsd-x64@4.63.1 [optional os=freebsd cpu=x64]
+  node_modules/@rollup/rollup-linux-arm-gnueabihf@4.63.1 [optional os=linux cpu=arm libc=glibc]
+  node_modules/@rollup/rollup-linux-arm-musleabihf@4.63.1 [optional os=linux cpu=arm libc=musl]
+  node_modules/@rollup/rollup-linux-arm64-gnu@4.63.1 [optional os=linux cpu=arm64 libc=glibc]
+  node_modules/@rollup/rollup-linux-arm64-musl@4.63.1 [optional os=linux cpu=arm64 libc=musl]
+  node_modules/@rollup/rollup-linux-loong64-gnu@4.63.1 [optional os=linux cpu=loong64 libc=glibc]
+  node_modules/@rollup/rollup-linux-loong64-musl@4.63.1 [optional os=linux cpu=loong64 libc=musl]
+  node_modules/@rollup/rollup-linux-ppc64-gnu@4.63.1 [optional os=linux cpu=ppc64 libc=glibc]
+  node_modules/@rollup/rollup-linux-ppc64-musl@4.63.1 [optional os=linux cpu=ppc64 libc=musl]
+  node_modules/@rollup/rollup-linux-riscv64-gnu@4.63.1 [optional os=linux cpu=riscv64 libc=glibc]
+  node_modules/@rollup/rollup-linux-riscv64-musl@4.63.1 [optional os=linux cpu=riscv64 libc=musl]
+  node_modules/@rollup/rollup-linux-s390x-gnu@4.63.1 [optional os=linux cpu=s390x libc=glibc]
+  node_modules/@rollup/rollup-openbsd-x64@4.63.1 [optional os=openbsd cpu=x64]
+  node_modules/@rollup/rollup-openharmony-arm64@4.63.1 [optional os=openharmony cpu=arm64]
+  node_modules/@rollup/rollup-win32-arm64-msvc@4.63.1 [optional os=win32 cpu=arm64]
+  node_modules/@rollup/rollup-win32-ia32-msvc@4.63.1 [optional os=win32 cpu=ia32]
+  node_modules/@rollup/rollup-win32-x64-gnu@4.63.1 [optional os=win32 cpu=x64]
+  node_modules/@rollup/rollup-win32-x64-msvc@4.63.1 [optional os=win32 cpu=x64]
+  node_modules/@tailwindcss/oxide-android-arm64@4.3.3 [optional os=android cpu=arm64]
+  node_modules/@tailwindcss/oxide-darwin-arm64@4.3.3 [optional os=darwin cpu=arm64]
+  node_modules/@tailwindcss/oxide-darwin-x64@4.3.3 [optional os=darwin cpu=x64]
+  node_modules/@tailwindcss/oxide-freebsd-x64@4.3.3 [optional os=freebsd cpu=x64]
+  node_modules/@tailwindcss/oxide-linux-arm-gnueabihf@4.3.3 [optional os=linux cpu=arm]
+  node_modules/@tailwindcss/oxide-linux-arm64-gnu@4.3.3 [optional os=linux cpu=arm64 libc=glibc]
+  node_modules/@tailwindcss/oxide-linux-arm64-musl@4.3.3 [optional os=linux cpu=arm64 libc=musl]
+  node_modules/@tailwindcss/oxide-wasm32-wasi@4.3.3 [optional cpu=wasm32]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/core@1.11.1 [optional inBundle]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/runtime@1.11.1 [optional inBundle]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@emnapi/wasi-threads@1.2.2 [optional inBundle]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@napi-rs/wasm-runtime@1.1.4 [optional inBundle]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util@0.10.2 [optional inBundle]
+  node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib@2.8.1 [optional inBundle]
+  node_modules/@tailwindcss/oxide-win32-arm64-msvc@4.3.3 [optional os=win32 cpu=arm64]
+  node_modules/@tailwindcss/oxide-win32-x64-msvc@4.3.3 [optional os=win32 cpu=x64]
+  node_modules/fsevents@2.3.3 [optional os=darwin]
+  node_modules/lightningcss-android-arm64@1.32.0 [optional os=android cpu=arm64]
+  node_modules/lightningcss-darwin-arm64@1.32.0 [optional os=darwin cpu=arm64]
+  node_modules/lightningcss-darwin-x64@1.32.0 [optional os=darwin cpu=x64]
+  node_modules/lightningcss-freebsd-x64@1.32.0 [optional os=freebsd cpu=x64]
+  node_modules/lightningcss-linux-arm-gnueabihf@1.32.0 [optional os=linux cpu=arm]
+  node_modules/lightningcss-linux-arm64-gnu@1.32.0 [optional os=linux cpu=arm64 libc=glibc]
+  node_modules/lightningcss-linux-arm64-musl@1.32.0 [optional os=linux cpu=arm64 libc=musl]
+  node_modules/lightningcss-win32-arm64-msvc@1.32.0 [optional os=win32 cpu=arm64]
+  node_modules/lightningcss-win32-x64-msvc@1.32.0 [optional os=win32 cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/aix-ppc64@0.28.2 [optional os=aix cpu=ppc64]
+  node_modules/tsx/node_modules/@esbuild/android-arm@0.28.2 [optional os=android cpu=arm]
+  node_modules/tsx/node_modules/@esbuild/android-arm64@0.28.2 [optional os=android cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/android-x64@0.28.2 [optional os=android cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/darwin-arm64@0.28.2 [optional os=darwin cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/darwin-x64@0.28.2 [optional os=darwin cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/freebsd-arm64@0.28.2 [optional os=freebsd cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/freebsd-x64@0.28.2 [optional os=freebsd cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/linux-arm@0.28.2 [optional os=linux cpu=arm]
+  node_modules/tsx/node_modules/@esbuild/linux-arm64@0.28.2 [optional os=linux cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/linux-ia32@0.28.2 [optional os=linux cpu=ia32]
+  node_modules/tsx/node_modules/@esbuild/linux-loong64@0.28.2 [optional os=linux cpu=loong64]
+  node_modules/tsx/node_modules/@esbuild/linux-mips64el@0.28.2 [optional os=linux cpu=mips64el]
+  node_modules/tsx/node_modules/@esbuild/linux-ppc64@0.28.2 [optional os=linux cpu=ppc64]
+  node_modules/tsx/node_modules/@esbuild/linux-riscv64@0.28.2 [optional os=linux cpu=riscv64]
+  node_modules/tsx/node_modules/@esbuild/linux-s390x@0.28.2 [optional os=linux cpu=s390x]
+  node_modules/tsx/node_modules/@esbuild/netbsd-arm64@0.28.2 [optional os=netbsd cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/netbsd-x64@0.28.2 [optional os=netbsd cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/openbsd-arm64@0.28.2 [optional os=openbsd cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/openbsd-x64@0.28.2 [optional os=openbsd cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/openharmony-arm64@0.28.2 [optional os=openharmony cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/sunos-x64@0.28.2 [optional os=sunos cpu=x64]
+  node_modules/tsx/node_modules/@esbuild/win32-arm64@0.28.2 [optional os=win32 cpu=arm64]
+  node_modules/tsx/node_modules/@esbuild/win32-ia32@0.28.2 [optional os=win32 cpu=ia32]
+  node_modules/tsx/node_modules/@esbuild/win32-x64@0.28.2 [optional os=win32 cpu=x64]
+
+Assertion results:
+  [PASS] Base package entries including root == 271: 271
+  [PASS] Current package entries including root == 370: 370
+  [PASS] Added package records == 99: 99
+  [PASS] Removed package records == 0: 0
+  [PASS] Modified pre-existing non-root package records == 0: 0
+  [PASS] Root package record unchanged: changed=False
+  [PASS] Root package dependencies match package.json: deps=True devDeps=True name/version=True
+  [PASS] No existing record field changed: changed_fields={}
+  [PASS] All 99 added records marked optional:true: optional_true=99 not_optional=0
+  [PASS] 93 non-bundle added records have registry resolved URL: 93/93
+  [PASS] 93 non-bundle added records have valid sha512 integrity: integrity=93 bad=0
+  [PASS] 93 non-bundle added packages referenced by optionalDependencies: 93/93
+  [PASS] 6 inBundle records correctly marked bundled under parent: count=6 names=['@emnapi/core', '@emnapi/runtime', '@emnapi/wasi-threads', '@napi-rs/wasm-runtime', '@tybys/wasm-util', 'tslib'] parentBundleDeps=['@emnapi/core', '@emnapi/runtime', '@emnapi/wasi-threads', '@napi-rs/wasm-runtime', '@tybys/wasm-util', 'tslib']
+  [PASS] 6 inBundle records have no resolved/integrity: all_without_resolved_integrity=True
+  [PASS] Registry metadata matches all 99 added records: mismatches=0 checked={'os': 99, 'cpu': 99, 'libc': 99, 'version': 99, 'license': 99, 'engines': 70, 'resolved': 93, 'integrity': 93, 'dependencies': 6, 'bundleDependencies': 1, 'peerDependencies': 1, 'funding': 10, 'hasInstallScript': 1}
+  [PASS] No non-registry resolved URLs in current lockfile: non_registry=[]
+  [PASS] No non-registry source substitution in current lockfile: bad=[]
+  [PASS] All resolved URLs in current lockfile are registry.npmjs.org: resolved_count=97
+
+OVERALL LOCKFILE STRUCTURAL ANALYSIS: PASS
+Current package-lock.json SHA-256 after analysis: a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f

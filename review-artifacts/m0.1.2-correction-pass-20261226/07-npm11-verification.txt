@@ -1,0 +1,195 @@
+M0.1.2 Correction Pass — Clean npm 11.21.3 Verification
+Generated UTC: 2026-12-26T08:09:09Z
+
+Runtime/tooling:
+  Node binary: /usr/bin/node
+  Node version: v22.22.1
+  npm CLI used: /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js
+  npm version: 11.21.3
+  npm config prefix/global: /usr
+  npm registry (from isolated config): https://registry.npmjs.org/
+
+Disposable environment:
+  Base dir: /tmp/m012_verify/npm-11.21.3
+  Project dir (fresh): /tmp/m012_verify/npm-11.21.3/project
+  Isolated npm cache: /tmp/m012_verify/npm-11.21.3/cache
+  Isolated user config: /tmp/m012_verify/npm-11.21.3/empty-npmrc (empty file)
+  Cache entries before install: 0
+  node_modules present before install: no
+  dist present before install: no
+  Source snapshot: git archive HEAD extracted, then exact current package.json + package-lock.json overlaid
+  Total files in fresh project before install (excluding dirs): 37
+  Top-level entries in fresh project: .env.example .github .gitignore README.md bun.lock index.html metadata.json package-lock.json package.json public server server.ts src tests tsconfig.json vite.config.ts 
+
+Lockfile / package.json provenance:
+  Repository package.json SHA-256:          d0e201e34439fe03aefcb81f64e92888ee81bd9b814dadda5314794f06c52ce9
+  Copied package.json SHA-256:              d0e201e34439fe03aefcb81f64e92888ee81bd9b814dadda5314794f06c52ce9
+  Repository package-lock.json SHA-256:     a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+  Copied package-lock.json SHA-256 before:  a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+  Expected SHA-256:                         a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+  Match before install:                     YES
+
+----------------------------------------------------------------------
+STEP: npm ci
+$ /usr/bin/node /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js ci
+
+added 270 packages, and audited 271 packages in 1m
+
+36 packages are looking for funding
+  run `npm fund` for details
+
+9 vulnerabilities (3 moderate, 4 high, 2 critical)
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+npm warn install-scripts 4 packages have install scripts not yet covered by allowScripts:
+npm warn install-scripts   @google/genai@2.21.0 (preinstall: echo 'preinstall: no-op')
+npm warn install-scripts   esbuild@0.25.12 (postinstall: node install.js)
+npm warn install-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+npm warn install-scripts   esbuild@0.28.2 (postinstall: node install.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+[exit code: 0]
+
+----------------------------------------------------------------------
+STEP: npm run lint
+$ /usr/bin/node /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js run lint
+
+> react-example@0.0.0 lint
+> tsc --noEmit
+
+[exit code: 0]
+
+----------------------------------------------------------------------
+STEP: npm run typecheck
+$ /usr/bin/node /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js run typecheck
+
+> react-example@0.0.0 typecheck
+> tsc --noEmit
+
+[exit code: 0]
+
+----------------------------------------------------------------------
+STEP: npm run test
+ENV:  NODE_ENV=test LOG_LEVEL=warn
+$ NODE_ENV=test LOG_LEVEL=warn /usr/bin/node /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js run test
+
+> react-example@0.0.0 test
+> tsx --test tests/**/*.test.ts
+
+TAP version 13
+# Subtest: 1. Environment Configuration Module
+    # Subtest: resolves default development configuration correctly
+    ok 1 - resolves default development configuration correctly
+      ---
+      duration_ms: 3.736356
+      type: 'test'
+      ...
+    # Subtest: adapts to staging and production profiles
+    ok 2 - adapts to staging and production profiles
+      ---
+      duration_ms: 0.973381
+      type: 'test'
+      ...
+    # Subtest: configures Sentry tracking parameters when DSN is provided
+    ok 3 - configures Sentry tracking parameters when DSN is provided
+      ---
+      duration_ms: 0.673234
+      type: 'test'
+      ...
+    1..3
+ok 1 - 1. Environment Configuration Module
+  ---
+  duration_ms: 19.58415
+  type: 'suite'
+  ...
+# Subtest: 2. Structured Logger & Secret Sanitizer
+    # Subtest: redacts private keys, authorization tokens, and API credentials
+    ok 1 - redacts private keys, authorization tokens, and API credentials
+      ---
+      duration_ms: 13.843677
+      type: 'test'
+      ...
+    # Subtest: injects correlation request IDs and environment tags
+    ok 2 - injects correlation request IDs and environment tags
+      ---
+      duration_ms: 1.887886
+      type: 'test'
+      ...
+    1..2
+ok 2 - 2. Structured Logger & Secret Sanitizer
+  ---
+  duration_ms: 16.275878
+  type: 'suite'
+  ...
+# Subtest: 3. Core Security Engine Diagnostics & Fuzzer
+    # Subtest: parses standard and vulnerable Solidity contracts into AST and computes metrics
+    ok 1 - parses standard and vulnerable Solidity contracts into AST and computes metrics
+      ---
+      duration_ms: 9.917897
+      type: 'test'
+      ...
+    # Subtest: EVM sandbox fuzzer executes simulated exploit attempts and invariant checks
+    ok 2 - EVM sandbox fuzzer executes simulated exploit attempts and invariant checks
+      ---
+      duration_ms: 2.437456
+      type: 'test'
+      ...
+    1..2
+ok 3 - 3. Core Security Engine Diagnostics & Fuzzer
+  ---
+  duration_ms: 16.392066
+  type: 'suite'
+  ...
+1..3
+# tests 7
+# suites 3
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1468.00084
+[exit code: 0]
+
+----------------------------------------------------------------------
+STEP: npm run build
+ENV:  NODE_ENV=production APP_ENV=production
+$ NODE_ENV=production APP_ENV=production /usr/bin/node /tmp/m012_verify/tools/npm-11.21.3/bin/npm-cli.js run build
+
+> react-example@0.0.0 build
+> vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --sourcemap --outfile=dist/server.js
+
+[36mvite v6.4.3 [32mbuilding for production...[36m[39m
+transforming...
+[32m✓[39m 2274 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mindex.html                 [39m[1m[2m  2.60 kB[22m[1m[22m[2m │ gzip:   0.90 kB[22m
+[2mdist/[22m[2massets/[22m[35mindex-FjqWk5-w.css  [39m[1m[2m 39.94 kB[22m[1m[22m[2m │ gzip:   7.76 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-CFeJbxW9.js   [39m[1m[33m730.71 kB[39m[22m[2m │ gzip: 209.38 kB[22m
+[33m
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
+[32m✓ built in 11.73s[39m
+
+  dist/server.js       84.1kb
+  dist/server.js.map  138.4kb
+
+⚡ Done in 22ms
+[exit code: 0]
+
+======================================================================
+Post-run state:
+  Repository package-lock.json SHA-256 after: a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+  Copied package-lock.json SHA-256 after:     a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+  Lockfile unchanged and matches expected:    YES
+  node_modules created in disposable project: yes
+  Cache entries after install/checks:         3078
+  Build artifacts present: dist/index.html=yes, dist/server.js=yes
+
+OVERALL RESULT: PASS

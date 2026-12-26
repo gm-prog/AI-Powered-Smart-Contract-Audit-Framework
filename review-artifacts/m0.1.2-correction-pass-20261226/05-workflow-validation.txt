@@ -1,0 +1,49 @@
+M0.1.2 Correction Pass — Workflow Static Validation
+Generated UTC: 2026-12-26T08:03:13Z
+Workflow file: /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree/.github/workflows/ci.yml
+SHA-256: e68e6aa871e461c01facc65da73e425d55229621ba1b21104238b9cbde3ed81d
+
+Tooling:
+  YAML parser: PyYAML 6.0.3 (safe_load; syntax validation only; note PyYAML is YAML 1.1 so "on" key normalizes, not relevant to jobs/steps assertions)
+  bash -n: available at /usr/bin/bash: GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)
+  actionlint: UNAVAILABLE — not installed; not installed globally per scope restriction
+  git diff --check: executed
+
+Extracted action references:
+  validate / Checkout Repository: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  validate / Setup Node.js ${{ matrix.node-version }}: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+  production-runtime-smoke / Checkout Repository: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+  production-runtime-smoke / Setup Node.js 26.x: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+
+Structural assertions:
+  [PASS] YAML parses (PyYAML 6.0.3, safe_load) — top-level keys=['True', 'concurrency', 'jobs', 'name']; jobs=['production-runtime-smoke', 'validate']
+  [PASS] git diff --check clean — rc=0 stdout='' stderr=''
+  [PASS] actionlint availability recorded honestly — UNAVAILABLE (not installed; not installed globally per task scope; YAML parse + structural assertions + bash -n used instead)
+  [PASS] All uses are full 40-char immutable action SHAs at verified commits — validate/Checkout Repository: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 OK; validate/Setup Node.js ${{ matrix.node-version }}: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce OK; production-runtime-smoke/Checkout Repository: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 OK; production-runtime-smoke/Setup Node.js 26.x: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce OK
+  [PASS] No floating @v7 action refs remain — @v7 occurrences=0
+  [PASS] Adjacent comments identify action release/tag v7 (v7.0.1 / v7.2.0) — inline comments present on all four uses lines
+  [PASS] validate matrix remains Node 22.x, 24.x, 26.x — matrix=['22.x', '24.x', '26.x']
+  [PASS] validate fail-fast remains false — fail-fast=False
+  [PASS] validate steps include npm ci, lint, typecheck, test, build, artifacts — validate core commands present
+  [PASS] validate build artifact assertions preserved — dist/index.html & dist/server.js assertions present
+  [PASS] production-runtime-smoke no longer has needs: validate (no needs key) — needs=None
+  [PASS] production-runtime-smoke runs on ubuntu-latest with timeout-minutes 10 — runs-on=ubuntu-latest timeout=10
+  [PASS] production smoke Node version remains 26.x — node-version=26.x
+  [PASS] production smoke keeps independent npm ci — npm ci present
+  [PASS] production smoke build step env has NODE_ENV=production and APP_ENV=production — env={'NODE_ENV': 'production', 'APP_ENV': 'production'}
+  [PASS] runtime script exports NODE_ENV=production — present
+  [PASS] runtime script exports APP_ENV=production — present
+  [PASS] runtime script keeps health assertions (live=alive, health=ok, ready=ready) — all three assertions present
+  [PASS] runtime script asserts /api/config HTTP 200 and body.env exactly production — config check added
+  [PASS] /api/config full response body is not printed/logged — config response file parsed in node; only env asserted and no body dump
+  [PASS] config section contains no cat/echo of config response body — only HTTP status and env assertion logged
+  [PASS] bounded readiness polling (30s deadline) retained — deadline 30s, poll 0.5s
+  [PASS] EXIT cleanup trap retained — trap cleanup EXIT present
+  [PASS] server liveness checks retained — occurrences=5
+  [PASS] no continue-on-error anywhere in workflow — absent
+  [PASS] no always() failure masking in workflow — absent
+  [PASS] no timeout masking or needs added to smoke — no needs in smoke job
+  [PASS] bash -n syntax check passes for all run blocks — validate/Install Dependencies: syntax OK; validate/Run TypeScript Validation (Lint Script): syntax OK; validate/Run TypeScript Typecheck: syntax OK; validate/Run Unit & Integration Test Suite: syntax OK; validate/Build Production Bundle (Client SPA + Node Server): syntax OK; validate/Verify Build Artifacts: syntax OK; production-runtime-smoke/Install Dependencies: syntax OK; production-runtime-smoke/Build Production Bundle: syntax OK; production-runtime-smoke/Verify Production Runtime and Health Endpoints: syntax OK
+
+OVERALL WORKFLOW VALIDATION: PASS
+actionlint result: UNAVAILABLE (no actionlint execution; not claimed)

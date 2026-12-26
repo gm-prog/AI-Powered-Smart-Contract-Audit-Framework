@@ -1,0 +1,53 @@
+M0.1.2 Correction Pass — Final State Verification
+Generated UTC: 2026-12-26T08:14:33Z
+
+Worktree path: /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree
+Git toplevel: /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree
+Branch: fix/m0.1-clean-build-recovery
+HEAD: 9bef97d194c51a18c0af736763ad804ceb984584
+Upstream: origin/fix/m0.1-clean-build-recovery
+Upstream/HEAD divergence (behind<TAB>ahead): 0	0
+HEAD commit: 9bef97d194c51a18c0af736763ad804ceb984584 fix(ci): restore reproducible production validation
+HEAD tree unchanged from baseline: 9bef97d194c51a18c0af736763ad804ceb984584
+
+git status --porcelain=v1:
+ M .github/workflows/ci.yml
+ M package-lock.json
+
+Unstaged changes (name-status):
+M	.github/workflows/ci.yml
+M	package-lock.json
+
+Staged changes:
+  (none)
+
+Untracked files:
+  (none)
+
+Diff stat:
+ .github/workflows/ci.yml |   30 +-
+ package-lock.json        | 4685 +++++++++++++++++++++++++++++++---------------
+ 2 files changed, 3153 insertions(+), 1562 deletions(-)
+
+package-lock.json SHA-256:
+a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f  package-lock.json
+Expected: a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+
+Changed file hashes:
+e68e6aa871e461c01facc65da73e425d55229621ba1b21104238b9cbde3ed81d  .github/workflows/ci.yml
+a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f  package-lock.json
+d0e201e34439fe03aefcb81f64e92888ee81bd9b814dadda5314794f06c52ce9  package.json
+
+git diff --check:
+  clean (exit 0, no whitespace errors)
+
+Final assertions:
+  [PASS] same branch
+  [PASS] HEAD unchanged
+  [PASS] no divergence
+  [PASS] only ci.yml newly modified beyond baseline package-lock.json
+  [PASS] nothing staged
+  [PASS] no untracked files
+  [PASS] lockfile SHA-256 preserved
+
+RESULT: FINAL STATE VALID

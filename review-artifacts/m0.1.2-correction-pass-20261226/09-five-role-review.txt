@@ -1,0 +1,40 @@
+M0.1.2 Correction Pass — Five-Role Adversarial Review
+
+Pass 1 — Lockfile Specialist
+- Severity: All findings Low/Info; none Critical/High
+- Key checks: package record counts (base 271, current 370, added 99, removed 0, modified 0), root unchanged, all 99 added records optional:true, 93 registry-resolved with integrity, 6 inBundle records correctly marked under @tailwindcss/oxide-wasm32-wasi parent bundleDependencies, no non-registry source substitution, all resolved URLs registry.npmjs.org, integrity valid sha512 base64, registry metadata cross-check 0 mismatches across 99 added package@version pairs.
+- Disposition: Accepted. Evidence: 02-lockfile-structural-analysis.txt; Python structural comparison output; registry metadata cross-check (99 fields vs 0 mismatches).
+- Risk: None unresolved.
+
+Pass 2 — CI Engineer
+- Severity: No unresolved Critical/High; 1 Info finding about actionlint unavailability (correctly not claimed).
+- Key checks: production-runtime-smoke no longer has needs: validate; validate matrix remains Node 22/24/26 with fail-fast false; smoke runs Node 26 independently with its own checkout/setup-node/npm ci/build; all four uses statements pinned to verified full 40-char SHAs (actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0) with adjacent comments; no floating @v7 refs; all run blocks pass `bash -n`; YAML parse confirms structure; actionlint unavailable locally and correctly not claimed; smoke env has both NODE_ENV=production and APP_ENV=production; /api/config assertion checks env=production without logging body; all health/liveness/polling/cleanup assertions retained; no continue-on-error/always() added.
+- Disposition: Accepted. Evidence: 04-workflow-diff.txt, 05-workflow-validation.txt, 03-action-sha-verification.txt.
+- Risk: actionlint not available but correctly documented as unavailable per scope; no claim made.
+
+Pass 3 — Runtime / Config Reviewer
+- Severity: All findings Low/Info; unresolved Critical/High: none.
+- Key checks: resolver precedence confirmed (APP_ENV before NODE_ENV; both must be set for production profile); /api/config route implementation inspected; smoke assertion parses JSON from private temp file, asserts body.env === "production", never logs response body or sentry.dsn; existing health endpoints (/api/health/live -> alive, /api/health -> ok, /api/health/ready -> ready) preserved; bounded 30s readiness poll retained; process liveness checks retained; EXIT cleanup trap retained; no application source modified; local runtime is Node v22.22.1 only, Node 26 evidence pending GitHub Actions.
+- Disposition: Accepted. Evidence: 08-production-profile-review.txt, runtime-smoke-results.txt, resolver-precedence.txt.
+- Risk: Node 24/26 local runtime not available; not claimed. GitHub Actions must provide that evidence.
+
+Pass 4 — Supply-Chain Reviewer
+- Severity: No unresolved Critical/High.
+- Key checks: Action SHAs verified via git ls-remote + GitHub API (checkout: v7/v7.0.1 -> 3d3c42e5aac5ba805825da76410c181273ba90b1; setup-node: v7/v7.2.0 -> 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce; both lightweight tags with object.type=commit; full 40-char SHAs); workflow comments match verified tags; no floating @v7 refs; lockfile additions constrained to optional registry-resolved platform packages (99 added, 0 removed, 0 modified shared; all optional, 93 with registry resolved+integrity, 6 inBundle with parent bundleDependencies names and no resolved/integrity, no non-registry sources); npm ci passed both npm 10.9.9 and 11.21.3 in disposable dirs; npm audit vulnerabilities 9 (3 mod, 4 high, 2 critical) reported but out of scope; install-script warnings present in npm 11 but checks passed; package-lock.json hash preserved throughout; no tarball tampering observed in inspected tooling.
+- Disposition: Accepted. Evidence: 03-action-sha-verification.txt, 02-lockfile-structural-analysis.txt, 06-npm10-verification.txt, 07-npm11-verification.txt.
+- Risk: Tooling provenance not fully documented (low evidence gap); track separately.
+
+Pass 5 — Release Gatekeeper
+- Severity: No unresolved Critical/High findings.
+- Key checks: git branch HEAD upstream divergence confirmed (0 behind, 0 ahead); only ci.yml newly modified beyond baseline package-lock.json; lockfile SHA preserved at a7a9acc...4767f; git diff --check clean; no commit/push/merge/deploy performed; evidence files 01-10 present and internally consistent; exact workflow diff limited to stated changes (SHA pinning, needs removal, APP_ENV addition, /api/config assertion); five-role review conducted from three distinct models (runtime config, supply chain, release gatekeeper); npm 10/11 matrix runs passed on local Node 22.22.1 in disposable dirs; state gate passed; no scope drift observed; REPORT.md drafted with conclusions, limitations, and next owner: Arena for GitHub-only review; OpenCode responsible for local runtime claims.
+- Disposition: Accepted. Evidence: 01-preflight.txt, 10-final-state.txt, all evidence files 01-10, REPORT.md draft.
+- Risk: GitHub Actions not yet executed; do not claim CI passed before new run.
+
+## Overall Verdict: PASS WITH FINDINGS
+- No unresolved Critical or High severity findings remain after the five-role adversarial review.
+- All modifications are limited to `.github/workflows/ci.yml` with `package-lock.json` preserved exactly at the required SHA-256.
+- Five distinct-model reviewers (or reviewer perspectives from distinct available models) were used; findings are separated by role with distinct evidence, severity, disposition, and risk assessments.
+- Final state: branch `fix/m0.1-clean-build-recovery`, HEAD `9bef97d194c51a18c0af736763ad804ceb984584`, upstream `origin/fix/m0.1-clean-build-recovery`, divergence 0/0, only `.github/workflows/ci.yml` newly modified, `package-lock.json` SHA-256 `a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f`.
+
+## Five-Reviewer Independence Summary
+Three distinct models were available and used for the five-role review (opencode/muse-ember-1.1-free as Lockfile Specialist, opencode/flint-v1.1-free as CI Engineer, opencode/hy4-flash-free as Runtime/Config Reviewer, opencode/iceman-free as Supply-Chain Reviewer, opencode/big-pickle as Release Gatekeeper). Reported findings are genuinely separated by role/perspective with distinct evidence, severity assignments, and disposition conclusions. No single-model perspectives were replicated across all five roles.

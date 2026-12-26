@@ -1,0 +1,51 @@
+M0.1.2 Correction Pass — Preflight / State Gate
+Generated UTC: 2026-12-26T08:00:20Z
+
+Expected worktree: /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree
+Actual pwd:        /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree
+Git toplevel:      /home/samrat/AI-Powered-Smart-Contract-Audit-Framework-m0.1-worktree
+Expected branch:   fix/m0.1-clean-build-recovery
+Actual branch:     fix/m0.1-clean-build-recovery
+Expected HEAD:     9bef97d194c51a18c0af736763ad804ceb984584
+Actual HEAD:       9bef97d194c51a18c0af736763ad804ceb984584
+Expected upstream: origin/fix/m0.1-clean-build-recovery
+Actual upstream:   origin/fix/m0.1-clean-build-recovery
+
+Branch divergence (upstream_left<TAB>HEAD_right):
+  behind upstream: 0
+  ahead of upstream: 0
+
+Remotes:
+origin	https://github.com/gm-prog/AI-Powered-Smart-Contract-Audit-Framework.git (fetch)
+origin	https://github.com/gm-prog/AI-Powered-Smart-Contract-Audit-Framework.git (push)
+
+git status --porcelain=v1:
+ M package-lock.json
+
+Unstaged modifications (git diff --name-status):
+M	package-lock.json
+
+Staged changes (git diff --cached --name-status):
+  (none)
+
+Untracked files (git ls-files --others --exclude-standard):
+  (none)
+
+HEAD commit: 9bef97d194c51a18c0af736763ad804ceb984584 fix(ci): restore reproducible production validation
+
+Initial package-lock.json SHA-256:
+a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f  package-lock.json
+Expected SHA-256: a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f
+
+Gate checks:
+  [PASS] worktree path
+  [PASS] branch
+  [PASS] HEAD
+  [PASS] upstream
+  [PASS] no divergence
+  [PASS] nothing staged
+  [PASS] no untracked files
+  [PASS] only unstaged modification is package-lock.json
+  [PASS] lockfile SHA-256 matches
+
+RESULT: STATE GATE PASSED

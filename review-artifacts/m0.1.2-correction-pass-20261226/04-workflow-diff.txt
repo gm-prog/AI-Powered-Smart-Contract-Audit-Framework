@@ -1,0 +1,78 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e0d53a6..dfc3b28 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -22,10 +22,10 @@ jobs:
+ 
+     steps:
+       - name: Checkout Repository
+-        uses: actions/checkout@v7
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+ 
+       - name: Setup Node.js ${{ matrix.node-version }}
+-        uses: actions/setup-node@v7
++        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
+         with:
+           node-version: ${{ matrix.node-version }}
+           cache: 'npm'
+@@ -58,16 +58,15 @@ jobs:
+ 
+   production-runtime-smoke:
+     name: Production Runtime Smoke Test
+-    needs: validate
+     runs-on: ubuntu-latest
+     timeout-minutes: 10
+ 
+     steps:
+       - name: Checkout Repository
+-        uses: actions/checkout@v7
++        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
+ 
+       - name: Setup Node.js 26.x
+-        uses: actions/setup-node@v7
++        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
+         with:
+           node-version: 26.x
+           cache: 'npm'
+@@ -79,6 +78,7 @@ jobs:
+         run: npm run build
+         env:
+           NODE_ENV: production
++          APP_ENV: production
+ 
+       - name: Verify Production Runtime and Health Endpoints
+         shell: bash
+@@ -88,6 +88,7 @@ jobs:
+           WORK_DIR="$(mktemp -d)"
+           SERVER_LOG="${WORK_DIR}/server.log"
+           export NODE_ENV=production
++          export APP_ENV=production
+           export PORT=3000
+ 
+           cleanup() {
+@@ -173,6 +174,25 @@ jobs:
+           check_health_endpoint "/api/health" "ok"
+           check_health_endpoint "/api/health/ready" "ready"
+ 
++          config_response_file="${WORK_DIR}/config-response.json"
++          config_http_status="$(curl -sS --max-time 5 -o "$config_response_file" -w "%{http_code}" "http://127.0.0.1:${PORT}/api/config")"
++          echo "GET /api/config -> HTTP ${config_http_status}"
++          if [[ "$config_http_status" != "200" ]]; then
++            echo "ERROR: /api/config returned HTTP ${config_http_status}, expected 200."
++            exit 1
++          fi
++
++          node -e '
++            const fs = require("node:fs");
++            const file = process.argv[1];
++            const body = JSON.parse(fs.readFileSync(file, "utf8"));
++            if (body.env !== "production") {
++              console.error(`ERROR: /api/config expected env "production", got "${body.env}".`);
++              process.exit(1);
++            }
++            console.log("Validated /api/config env=\"production\" (response body not logged).");
++          ' "$config_response_file"
++
+           if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+             echo "ERROR: Server process exited during health checks."
+             exit 1
