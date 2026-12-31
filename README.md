@@ -136,6 +136,12 @@ The application server runs on `http://localhost:3000`.
 npm run test
 ```
 
+`npm test` runs the `pretest` lifecycle hook, which builds fresh production artifacts before executing the test suite so tests never validate a stale `dist/` directory.
+
+### Health Probes
+- `GET /api/health/live` reports process liveness and does not depend on frontend build artifacts.
+- `GET /api/health/ready` reports readiness for the whole application: in static-serving environments (`staging` and `production`) it also requires a readable `dist/index.html`, returning HTTP 503 with `status: "not-ready"` when the frontend build artifacts are missing.
+
 ### Building for Production
 ```bash
 npm run build

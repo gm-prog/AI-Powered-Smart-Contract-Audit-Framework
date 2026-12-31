@@ -17,6 +17,124 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
   const PORT = serverConfig.port;
+  const distPath = path.join(process.cwd(), 'dist');
+
+  const extractFrontendAssetReferences = (html: string): string[] => {
+    const references: string[] = [];
+    const tagPattern = /<(script|link)\b([^>]*)>/gi;
+    const attributePattern = /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
+    let tagMatch: RegExpExecArray | null;
+
+    while ((tagMatch = tagPattern.exec(html)) !== null) {
+      const tagName = tagMatch[1].toLowerCase();
+      const attributes = new Map<string, string>();
+      let attributeMatch: RegExpExecArray | null;
+      attributePattern.lastIndex = 0;
+
+      while ((attributeMatch = attributePattern.exec(tagMatch[2])) !== null) {
+        attributes.set(
+          attributeMatch[1].toLowerCase(),
+          attributeMatch[2] ?? attributeMatch[3] ?? attributeMatch[4] ?? ''
+        );
+      }
+
+      if (tagName === 'script') {
+        const src = attributes.get('src');
+        if (src) {
+          references.push(src);
+        }
+        continue;
+      }
+
+      const relTokens = (attributes.get('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      const href = attributes.get('href');
+      if (href && (relTokens.includes('stylesheet') || relTokens.includes('modulepreload'))) {
+        references.push(href);
+      }
+    }
+
+    return references;
+  };
+
+  const resolveFrontendReadiness = (): { ready: boolean; reason?: string } => {
+    if (resolveFrontendServingMode(serverConfig.env) !== 'static') {
+      return { ready: true };
+    }
+
+    const indexPath = path.join(distPath, 'index.html');
+    let indexHtml: string;
+
+    try {
+      if (!fs.statSync(indexPath).isFile()) {
+        return { ready: false, reason: 'Frontend build artifact dist/index.html is not a file' };
+      }
+      fs.accessSync(indexPath, fs.constants.R_OK);
+      indexHtml = fs.readFileSync(indexPath, 'utf8');
+    } catch {
+      return { ready: false, reason: 'Frontend build artifact dist/index.html is missing or unreadable' };
+    }
+
+    const assetReferences = extractFrontendAssetReferences(indexHtml);
+    for (const reference of assetReferences) {
+      const trimmedReference = reference.trim();
+      if (!trimmedReference || trimmedReference.startsWith('#')) {
+        continue;
+      }
+
+      // Ignore external URLs (including protocol-relative, data:, and blob: URLs).
+      if (trimmedReference.startsWith('//') || /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmedReference)) {
+        continue;
+      }
+
+      let resolvedUrl: URL;
+      try {
+        resolvedUrl = new URL(trimmedReference, 'http://frontend.local/');
+      } catch {
+        return {
+          ready: false,
+          reason: `Frontend build artifact dist/index.html contains an invalid asset reference: ${reference}`,
+        };
+      }
+
+      let decodedPathname: string;
+      try {
+        decodedPathname = decodeURIComponent(resolvedUrl.pathname);
+      } catch {
+        return {
+          ready: false,
+          reason: `Frontend build artifact dist/index.html contains an invalid asset reference: ${reference}`,
+        };
+      }
+
+      const relativeAssetPath = decodedPathname.replace(/^\/+/, '');
+      const assetPath = path.resolve(distPath, relativeAssetPath);
+      const isWithinDist = assetPath === distPath || assetPath.startsWith(`${distPath}${path.sep}`);
+      if (!isWithinDist) {
+        return {
+          ready: false,
+          reason: `Frontend build artifact dist/index.html references an asset outside dist: ${reference}`,
+        };
+      }
+
+      const displayAssetPath = `dist/${path.relative(distPath, assetPath).split(path.sep).join('/')}`;
+      try {
+        if (!fs.statSync(assetPath).isFile()) {
+          return {
+            ready: false,
+            reason: `Frontend build artifact referenced by dist/index.html is not a file: ${displayAssetPath}`,
+          };
+        }
+        fs.accessSync(assetPath, fs.constants.R_OK);
+      } catch {
+        return {
+          ready: false,
+          reason: `Frontend build artifact referenced by dist/index.html is missing or unreadable: ${displayAssetPath}`,
+        };
+      }
+    }
+
+    return { ready: true };
+  };
 
   // Enable trust proxy for accurate client IP resolution behind Cloud Run / Nginx
   app.set('trust proxy', 1);
@@ -296,22 +414,35 @@ async function startServer() {
     });
   });
 
-  // Readiness Probe (Validates server readiness to accept traffic)
+  // Readiness Probe (Validates whole-application readiness to accept traffic)
   app.get('/api/health/ready', (req, res) => {
     const mem = process.memoryUsage();
     // Verify memory pressure isn't critical (e.g. heap > 1.5GB on standard container)
     const isMemoryOk = mem.heapUsed < 1.5 * 1024 * 1024 * 1024;
+    // Static frontend serving modes also need the built SPA entrypoint to be readable.
+    const frontendReadiness = resolveFrontendReadiness();
 
-    if (isMemoryOk) {
+    if (isMemoryOk && frontendReadiness.ready) {
       res.status(200).json({
         status: 'ready',
         uptimeSeconds: Math.floor(process.uptime()),
       });
     } else {
-      logger.warn('Readiness probe failed: High memory pressure detected', { heapUsed: mem.heapUsed });
+      if (!isMemoryOk) {
+        logger.warn('Readiness probe failed: High memory pressure detected', { heapUsed: mem.heapUsed });
+      }
+      if (!frontendReadiness.ready) {
+        logger.warn('Readiness probe failed: Frontend build artifacts unavailable', {
+          reason: frontendReadiness.reason,
+        });
+      }
       res.status(503).json({
         status: 'not-ready',
-        reason: 'High memory pressure',
+        reason: !isMemoryOk ? 'High memory pressure' : frontendReadiness.reason,
+        checks: {
+          memory: isMemoryOk ? 'ok' : 'high-pressure',
+          frontend: frontendReadiness.ready ? 'ready' : 'missing-artifacts',
+        },
       });
     }
   });
@@ -958,7 +1089,6 @@ Return your analysis in strict JSON format matching this schema:
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));

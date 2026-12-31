@@ -6,6 +6,7 @@
 **Base / HEAD:** `9bef97d194c51a18c0af736763ad804ceb984584` (no commit created)
 **Date:** 2026-12-31
 **Status:** Local candidate verified; not committed, pushed, published, or deployed.
+**Provenance:** Pre-publication snapshot. The historical status above is preserved; see "Publication status update" at the end for commit `7d9a960`, PR #2, and GitHub Actions run `52978608192`.
 
 ## State and prerequisites
 
@@ -61,3 +62,42 @@ Results:
 - `actionlint` is unavailable locally; YAML parse/static checks were used instead.
 - Pre-existing npm audit findings (9 vulnerabilities) remain out of scope; no dependency upgrades or `npm audit fix`.
 - No commit, push, PR update, evidence publication, merge, or deployment was performed.
+
+## Publication status update
+
+> This report is preserved as a pre-publication snapshot: the statements above describing an uncommitted local candidate were accurate when recorded before publication. The update below records only subsequent publication and CI status.
+
+- **Published commit:** `7d9a960f0510a33d88dc0ff53f26ce217ae9769e` (`fix(m0.1): stabilize production serving and CI`) on branch `fix/m0.1.2-f01-clean-20261231`.
+- **Pull request:** PR #2 in `gm-prog/AI-Powered-Smart-Contract-Audit-Framework`.
+- **GitHub Actions:** Run `52978608192` passed all four jobs (`validate` on Node.js 22.x, 24.x, and 26.x, plus `production-runtime-smoke`).
+
+## Pre-publication correction pass — 2026-12-31 (locally verified; awaiting publication)
+
+This section records the final pre-publication hardening correction pass against base candidate `7d9a960f0510a33d88dc0ff53f26ce217ae9769e` on branch `fix/m0.1.2-f01-clean-20261231`. All earlier historical entries above are preserved unchanged.
+
+### Scope
+
+- Whole-application readiness now validates the built SPA entrypoint (`dist/index.html`) and every local JavaScript/CSS asset referenced by that generated HTML in static-serving environments (`staging` and `production`).
+- Liveness (`/api/health/live`) remains independent of frontend build artifacts.
+- Regression coverage uses isolated temporary working directories copied from `dist/`, removing HTML, JavaScript, or CSS artifacts in turn, and restoring assets to confirm readiness recovers.
+- Built-server tests use bounded startup/request timeouts and guaranteed terminate-and-wait cleanup, with temporary directories removed in `finally` blocks.
+
+### Final verification results
+
+- `npm run lint` and `npm run typecheck`: passed.
+- Clean rebuild and tests: removed `dist/`, ran `NODE_ENV=test LOG_LEVEL=warn npm test`; `pretest` rebuilt production artifacts and the suite passed **15 tests, 15 pass, 0 fail, 0 cancelled, 0 skipped** across 3 suites.
+- CI-equivalent invocation: `NODE_ENV=test LOG_LEVEL=warn npm run test --ignore-scripts` passed the same **15 tests**.
+- Production build: `APP_ENV=production NODE_ENV=production npm run build` succeeded, emitting `dist/index.html`, local JS/CSS assets, and `dist/server.js`.
+- Actual built-server production smoke: liveness returned HTTP 200 `alive`; `/api/health` returned HTTP 200; whole-application readiness returned HTTP 200 `ready`; `/api/config` reported `env: "production"`; SPA fallback returned HTML for `/src/main.tsx`; referenced local JavaScript and CSS assets returned HTTP 200 with expected content types.
+- Missing-artifact verification in isolated directories: missing `dist/index.html`, missing referenced JavaScript, and missing referenced CSS each returned HTTP 503 `not-ready` with `checks.frontend: "missing-artifacts"`, while `/api/health/live` remained HTTP 200 `alive`.
+- Reversible mutation checks: disabling readiness checks caused the frontend-readiness tests to fail (HTTP 503 expected, HTTP 200 observed); breaking asset extraction caused the missing-asset tests to fail (HTTP 503 expected, HTTP 200 observed). `server.ts` was restored after each mutation and its SHA-256 matched the original value.
+- Cleanup verification: no built-server child processes or temporary `f01-*` test working directories remained after the runs.
+- `git diff --check`: clean. `package-lock.json` remained unchanged with SHA-256 `a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f`.
+
+### Known limitations
+
+- Generated HTML parsing for readiness asset extraction is regex-based rather than a full HTML parser.
+- Symlink containment is not enforced for referenced frontend assets; containment is checked lexically against `dist/`.
+- Pre-existing npm audit findings remain out of scope (no dependency upgrades or `npm audit fix`).
+
+This correction pass is locally verified and awaiting publication.

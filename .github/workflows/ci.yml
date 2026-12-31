@@ -55,7 +55,9 @@ jobs:
           echo "Production artifacts verified successfully."
 
       - name: Run Unit & Integration Test Suite
-        run: npm run test
+        # Artifacts were freshly built and verified in the steps above; skip the
+        # pretest build here to avoid building the production bundle twice.
+        run: npm run test --ignore-scripts
         env:
           NODE_ENV: test
           LOG_LEVEL: warn
