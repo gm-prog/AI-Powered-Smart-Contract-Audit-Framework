@@ -45,6 +45,12 @@ function resolveEnvironment(): AppEnvironment {
   return 'development';
 }
 
+export type FrontendServingMode = 'vite' | 'static';
+
+export function resolveFrontendServingMode(env: AppEnvironment): FrontendServingMode {
+  return env === 'development' || env === 'test' ? 'vite' : 'static';
+}
+
 export function loadServerConfig(): ServerConfig {
   const env = resolveEnvironment();
   const isDev = env === 'development';

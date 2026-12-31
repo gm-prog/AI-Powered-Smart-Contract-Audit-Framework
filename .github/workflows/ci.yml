@@ -10,21 +10,25 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   validate:
-    name: Lint, Typecheck, Test & Build
+    name: TypeScript Validation, Typecheck, Test & Build
     runs-on: ubuntu-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [20.x, 22.x]
+        node-version: [22.x, 24.x, 26.x]
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
 
       - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
@@ -32,76 +36,172 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      - name: Run Linter (Syntax & Code Standards)
+      - name: Run TypeScript Validation (Lint Script)
         run: npm run lint
 
       - name: Run TypeScript Typecheck
         run: npm run typecheck
 
-      - name: Run Unit & Integration Test Suite
-        run: npm run test
-        env:
-          NODE_ENV: test
-          LOG_LEVEL: warn
-
       - name: Build Production Bundle (Client SPA + Node Server)
         run: npm run build
         env:
           NODE_ENV: production
+          APP_ENV: production
 
       - name: Verify Build Artifacts
         run: |
           test -f dist/index.html || { echo "Missing dist/index.html"; exit 1; }
-          test -f dist/server.cjs || { echo "Missing dist/server.cjs"; exit 1; }
+          test -f dist/server.js || { echo "Missing dist/server.js"; exit 1; }
           echo "Production artifacts verified successfully."
 
-  docker-dryrun:
-    name: Container Build Verification
-    needs: validate
+      - name: Run Unit & Integration Test Suite
+        # Artifacts were freshly built and verified in the steps above; skip the
+        # pretest build here to avoid building the production bundle twice.
+        run: npm run test --ignore-scripts
+        env:
+          NODE_ENV: test
+          LOG_LEVEL: warn
+
+  production-runtime-smoke:
+    name: Production Runtime Smoke Test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7 (v7.0.1)
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Node.js 26.x
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7 (v7.2.0)
         with:
-          node-version: 22.x
+          node-version: 26.x
           cache: 'npm'
 
-      - name: Install & Build
-        run: |
-          npm ci
-          npm run build
+      - name: Install Dependencies
+        run: npm ci
 
-      - name: Verify Health Check Response
+      - name: Build Production Bundle
+        run: npm run build
+        env:
+          NODE_ENV: production
+          APP_ENV: production
+
+      - name: Verify Production Runtime and Health Endpoints
+        shell: bash
         run: |
+          set -euo pipefail
+
+          WORK_DIR="$(mktemp -d)"
+          SERVER_LOG="${WORK_DIR}/server.log"
           export NODE_ENV=production
+          export APP_ENV=production
           export PORT=3000
-          node dist/server.cjs &
+
+          cleanup() {
+            local status=$?
+            set +e
+            if [[ "$status" -ne 0 && -f "$SERVER_LOG" ]]; then
+              echo "=== Server log (failure diagnostics) ==="
+              cat "$SERVER_LOG"
+            fi
+            if [[ -n "${SERVER_PID:-}" ]] && kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "Stopping server process ${SERVER_PID}..."
+              kill -TERM "$SERVER_PID" 2>/dev/null
+              wait "$SERVER_PID" 2>/dev/null
+            fi
+            rm -rf "$WORK_DIR"
+            exit "$status"
+          }
+          trap cleanup EXIT
+
+          echo "Starting production server: node dist/server.js"
+          node dist/server.js > "$SERVER_LOG" 2>&1 &
           SERVER_PID=$!
-          sleep 3
 
-          echo "Pinging /api/health/live..."
-          LIVE_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health/live)
-          if [ "$LIVE_STATUS" != "200" ]; then
-            echo "Liveness check failed with status $LIVE_STATUS"
-            kill $SERVER_PID
+          echo "Polling http://127.0.0.1:${PORT}/api/health/live for readiness (timeout: 30s)..."
+          READY=false
+          READY_DEADLINE=$((SECONDS + 30))
+          while (( SECONDS < READY_DEADLINE )); do
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "ERROR: Server process ${SERVER_PID} exited before becoming ready."
+              exit 1
+            fi
+            if curl -fsS --max-time 2 "http://127.0.0.1:${PORT}/api/health/live" > /dev/null 2>&1; then
+              READY=true
+              break
+            fi
+            sleep 0.5
+          done
+
+          if [[ "$READY" != "true" ]]; then
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              echo "ERROR: Server process ${SERVER_PID} exited before readiness was achieved."
+            else
+              echo "ERROR: Server did not become ready within 30 seconds."
+            fi
             exit 1
           fi
 
-          echo "Pinging /api/health..."
-          HEALTH_STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/api/health)
-          if [ "$HEALTH_STATUS" != "200" ]; then
-            echo "Health check failed with status $HEALTH_STATUS"
-            kill $SERVER_PID
+          if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+            echo "ERROR: Server process ${SERVER_PID} is no longer running after readiness probe."
+            exit 1
+          fi
+          echo "Server is ready (PID ${SERVER_PID})."
+
+          response_file="${WORK_DIR}/health-response.json"
+
+          check_health_endpoint() {
+            local path="$1"
+            local expected_status="$2"
+            local http_status
+
+            http_status="$(curl -sS --max-time 5 -o "$response_file" -w "%{http_code}" "http://127.0.0.1:${PORT}${path}")"
+            echo "GET ${path} -> HTTP ${http_status}"
+            echo "Response body: $(cat "$response_file")"
+
+            if [[ "$http_status" != "200" ]]; then
+              echo "ERROR: ${path} returned HTTP ${http_status}, expected 200."
+              return 1
+            fi
+
+            node -e '
+              const fs = require("node:fs");
+              const [file, expectedStatus, endpoint] = process.argv.slice(1);
+              const body = JSON.parse(fs.readFileSync(file, "utf8"));
+              if (body.status !== expectedStatus) {
+                console.error(`ERROR: ${endpoint} expected JSON status "${expectedStatus}", got "${body.status}".`);
+                process.exit(1);
+              }
+              console.log(`Validated ${endpoint} JSON status="${body.status}".`);
+            ' "$response_file" "$expected_status" "$path"
+          }
+
+          check_health_endpoint "/api/health/live" "alive"
+          check_health_endpoint "/api/health" "ok"
+          check_health_endpoint "/api/health/ready" "ready"
+
+          config_response_file="${WORK_DIR}/config-response.json"
+          config_http_status="$(curl -sS --max-time 5 -o "$config_response_file" -w "%{http_code}" "http://127.0.0.1:${PORT}/api/config")"
+          echo "GET /api/config -> HTTP ${config_http_status}"
+          if [[ "$config_http_status" != "200" ]]; then
+            echo "ERROR: /api/config returned HTTP ${config_http_status}, expected 200."
             exit 1
           fi
 
-          echo "Subsystem diagnostics check:"
-          curl -s http://127.0.0.1:3000/api/health | grep -q '"status":"ok"' || { echo "Health JSON did not report status ok"; kill $SERVER_PID; exit 1; }
+          node -e '
+            const fs = require("node:fs");
+            const file = process.argv[1];
+            const body = JSON.parse(fs.readFileSync(file, "utf8"));
+            if (body.env !== "production") {
+              console.error(`ERROR: /api/config expected env "production", got "${body.env}".`);
+              process.exit(1);
+            }
+            console.log("Validated /api/config env=\"production\" (response body not logged).");
+          ' "$config_response_file"
 
-          kill $SERVER_PID
-          echo "Container health check successfully verified."
+          if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+            echo "ERROR: Server process exited during health checks."
+            exit 1
+          fi
+
+          echo "Production runtime smoke test passed."
