@@ -101,3 +101,61 @@ This section records the final pre-publication hardening correction pass against
 - Pre-existing npm audit findings remain out of scope (no dependency upgrades or `npm audit fix`).
 
 This correction pass is locally verified and awaiting publication.
+
+## Publication verification update — 2026-12-31
+
+> The "awaiting publication" statement above is preserved as the historical pre-publication status of the correction pass. The correction pass was subsequently published and verified.
+
+- **Published commit:** `1a68ab4f8cbbc86b64248f74191f14805060e95c` (`fix(m0.1): harden frontend readiness`) on branch `fix/m0.1.2-f01-clean-20261231`.
+- **Pull request:** PR #2 — https://github.com/gm-prog/AI-Powered-Smart-Contract-Audit-Framework/pull/2
+- **GitHub Actions:** Run `52985072078` (#5) — https://github.com/gm-prog/AI-Powered-Smart-Contract-Audit-Framework/actions/runs/52985072078 — passed all four jobs: Node.js 22.x, Node.js 24.x, Node.js 26.x, and production runtime smoke.
+
+**Current status:** The correction pass is published and CI-verified; it is no longer awaiting publication.
+
+## Follow-up review correction pass — 2026-12-31 (locally verified; fresh publication required)
+
+This follow-up correction pass addresses the latest review findings against published commit `1a68ab4f8cbbc86b64248f74191f14805060e95c`. All earlier historical sections above are preserved unchanged.
+
+### Chronology
+
+- The prior implementation at `1a68ab4f8cbbc86b64248f74191f14805060e95c` was published and verified by GitHub Actions run #5 (`52985072078`), which passed all four jobs.
+- After that publication and CI verification, the follow-up corrections below were implemented and locally verified.
+- These follow-up corrections are not covered by run #5 and require a fresh publication commit and a new GitHub Actions run.
+
+### Corrections
+
+- **HTML comment handling:** HTML comments are stripped before document validation and frontend asset extraction, so commented-out references to nonexistent JavaScript or CSS assets do not cause readiness failures.
+- **Minimum SPA document validation:** Static-serving readiness now requires a minimally valid generated SPA document (`<!doctype html>`, `<html>`, `<head>...</head>`, `<body>...</body>`, and a closing `</html>`). Empty and truncated/incomplete markup return HTTP 503 `not-ready`.
+- **Required local JavaScript entrypoint:** Static-serving readiness now requires at least one valid local JavaScript entrypoint reference; external URL handling and lexical `dist/` path-containment checks are preserved.
+- **Regression coverage:** Five isolated built-server tests were added for: valid generated Vite document with actual assets (HTTP 200); commented-out nonexistent asset references (HTTP 200); empty `index.html` (HTTP 503); missing local JavaScript entrypoint (HTTP 503); and truncated markup (HTTP 503). Existing missing-JS, missing-CSS, restoration, and liveness checks remain intact.
+
+### Final verification results
+
+- `npm run lint` and `npm run typecheck`: passed.
+- Clean rebuild and tests: removed `dist/`, ran `NODE_ENV=test LOG_LEVEL=warn npm test`; `pretest` rebuilt production artifacts and the suite passed **20 tests, 20 pass, 0 fail, 0 cancelled, 0 skipped** across 3 suites.
+- CI-equivalent invocation: `NODE_ENV=test LOG_LEVEL=warn npm run test --ignore-scripts` passed the same **20 tests**.
+- Production build: `APP_ENV=production NODE_ENV=production npm run build` succeeded; built-server smoke checks passed for liveness, API health, whole-application readiness, production configuration, SPA fallback, and referenced local JavaScript/CSS asset serving.
+- Readiness regression confirmation covered commented-out references, empty HTML, missing local JavaScript entrypoint, truncated markup, missing JS/CSS assets, and asset restoration.
+
+### Mutation-check outcomes
+
+- Disabling HTML comment stripping: **19 pass, 1 fail** (commented-out nonexistent asset test failed as expected).
+- Bypassing false-ready document and local-entrypoint guards: **17 pass, 3 fail** (empty HTML, missing entrypoint, and truncated markup tests failed as expected).
+- Disabling readiness failure reporting: **13 pass, 7 fail** (readiness-failure and liveness-preservation tests failed as expected).
+- Breaking serving-mode policy: **19 pass, 1 fail** (environment configuration serving-mode test failed as expected).
+- Source files were restored after each mutation and SHA-256 values matched the originals.
+
+### Cleanup and integrity
+
+- No leftover built-server/test child processes or isolated temporary test directories remained.
+- `git diff --check`: clean.
+- `package-lock.json` remained unchanged with SHA-256 `a7a9acc144e1ddf9524bb70ce27983c1c8233f67c959e960496ab50f48e4767f`.
+- `SHA256SUMS` was regenerated for the same nine evidence/source entries and relative paths; `sha256sum -c SHA256SUMS` passed all nine entries.
+
+### Known limitations
+
+- Generated HTML parsing remains regex-based rather than a full HTML parser.
+- Asset containment is lexical against `dist/` rather than symlink-aware.
+- Pre-existing npm audit findings remain out of scope.
+
+This follow-up correction pass is locally verified and requires a fresh publication and GitHub Actions run.

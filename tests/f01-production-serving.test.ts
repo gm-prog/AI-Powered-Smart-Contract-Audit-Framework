@@ -441,3 +441,205 @@ test(
     }
   },
 );
+
+test(
+  'readiness reports ready for a valid generated Vite document with actual assets',
+  { timeout: 45_000 },
+  async () => {
+    assert.ok(existsSync(SERVER_ENTRY), 'dist/server.js is required; run npm run build before npm test');
+
+    const isolatedCwd = createIsolatedDist();
+    let server: BuiltServerHandle | undefined;
+    try {
+      server = await startBuiltServer(isolatedCwd, {
+        APP_ENV: 'production',
+        NODE_ENV: undefined,
+      });
+
+      await assertLivenessAlive(server);
+
+      const ready = await fetchReadiness(server);
+      assert.equal(ready.status, 200, 'GET /api/health/ready should return HTTP 200 for a valid built document');
+      assert.equal(ready.body.status, 'ready', 'GET /api/health/ready should report ready for a valid built document');
+    } finally {
+      try {
+        if (server) {
+          await server.stop();
+        }
+      } finally {
+        rmSync(isolatedCwd, { recursive: true, force: true });
+      }
+    }
+  },
+);
+
+test(
+  'readiness ignores commented-out nonexistent asset references in production index.html',
+  { timeout: 45_000 },
+  async () => {
+    assert.ok(existsSync(SERVER_ENTRY), 'dist/server.js is required; run npm run build before npm test');
+
+    const isolatedCwd = createIsolatedDist();
+    let server: BuiltServerHandle | undefined;
+    try {
+      const indexPath = path.join(isolatedCwd, 'dist', 'index.html');
+      const indexHtml = readFileSync(indexPath, 'utf8');
+      const commentedReferences = [
+        '<!--',
+        '  <script type="module" src="/assets/commented-out-entry.js"></script>',
+        '  <link rel="stylesheet" href="/assets/commented-out-style.css">',
+        '-->',
+      ].join('\n');
+      assert.match(indexHtml, /<\/head>/i, 'Built dist/index.html should include a closing head tag');
+      writeFileSync(indexPath, indexHtml.replace(/<\/head>/i, `${commentedReferences}\n</head>`));
+
+      server = await startBuiltServer(isolatedCwd, {
+        APP_ENV: 'production',
+        NODE_ENV: undefined,
+      });
+
+      await assertLivenessAlive(server);
+
+      const ready = await fetchReadiness(server);
+      assert.equal(ready.status, 200, 'Commented-out asset references should not fail readiness');
+      assert.equal(ready.body.status, 'ready', 'Readiness should remain ready when commented references are ignored');
+    } finally {
+      try {
+        if (server) {
+          await server.stop();
+        }
+      } finally {
+        rmSync(isolatedCwd, { recursive: true, force: true });
+      }
+    }
+  },
+);
+
+test(
+  'readiness reports not-ready when production index.html is empty',
+  { timeout: 45_000 },
+  async () => {
+    assert.ok(existsSync(SERVER_ENTRY), 'dist/server.js is required; run npm run build before npm test');
+
+    const isolatedCwd = createIsolatedDist();
+    let server: BuiltServerHandle | undefined;
+    try {
+      writeFileSync(path.join(isolatedCwd, 'dist', 'index.html'), '');
+
+      server = await startBuiltServer(isolatedCwd, {
+        APP_ENV: 'production',
+        NODE_ENV: undefined,
+      });
+
+      await assertLivenessAlive(server);
+
+      const ready = await fetchReadiness(server);
+      assert.equal(ready.status, 503, 'GET /api/health/ready should return HTTP 503 for an empty index.html');
+      assert.equal(ready.body.status, 'not-ready', 'GET /api/health/ready should report not-ready for empty HTML');
+      assert.match(
+        String(ready.body.reason ?? ''),
+        /generated SPA document/i,
+        'Readiness failure should explain that the document is not a valid generated SPA document',
+      );
+      assert.equal(ready.body.checks?.frontend, 'missing-artifacts');
+    } finally {
+      try {
+        if (server) {
+          await server.stop();
+        }
+      } finally {
+        rmSync(isolatedCwd, { recursive: true, force: true });
+      }
+    }
+  },
+);
+
+test(
+  'readiness reports not-ready when production index.html has no local JavaScript entrypoint',
+  { timeout: 45_000 },
+  async () => {
+    assert.ok(existsSync(SERVER_ENTRY), 'dist/server.js is required; run npm run build before npm test');
+
+    const isolatedCwd = createIsolatedDist();
+    let server: BuiltServerHandle | undefined;
+    try {
+      const indexPath = path.join(isolatedCwd, 'dist', 'index.html');
+      const indexHtml = readFileSync(indexPath, 'utf8');
+      const withoutScripts = indexHtml.replace(/<script\b[^>]*\bsrc\s*=\s*["'][^"']+["'][^>]*>\s*<\/script>/gi, '');
+      assert.notEqual(withoutScripts, indexHtml, 'Built dist/index.html should include a local script tag');
+      writeFileSync(indexPath, withoutScripts);
+
+      server = await startBuiltServer(isolatedCwd, {
+        APP_ENV: 'production',
+        NODE_ENV: undefined,
+      });
+
+      await assertLivenessAlive(server);
+
+      const ready = await fetchReadiness(server);
+      assert.equal(
+        ready.status,
+        503,
+        'GET /api/health/ready should return HTTP 503 without a local JavaScript entrypoint',
+      );
+      assert.equal(ready.body.status, 'not-ready', 'GET /api/health/ready should report not-ready without a JS entrypoint');
+      assert.match(
+        String(ready.body.reason ?? ''),
+        /local JavaScript entrypoint/i,
+        'Readiness failure should explain that the local JavaScript entrypoint is missing',
+      );
+      assert.equal(ready.body.checks?.frontend, 'missing-artifacts');
+    } finally {
+      try {
+        if (server) {
+          await server.stop();
+        }
+      } finally {
+        rmSync(isolatedCwd, { recursive: true, force: true });
+      }
+    }
+  },
+);
+
+test(
+  'readiness reports not-ready for truncated production index.html markup',
+  { timeout: 45_000 },
+  async () => {
+    assert.ok(existsSync(SERVER_ENTRY), 'dist/server.js is required; run npm run build before npm test');
+
+    const isolatedCwd = createIsolatedDist();
+    let server: BuiltServerHandle | undefined;
+    try {
+      const indexPath = path.join(isolatedCwd, 'dist', 'index.html');
+      const indexHtml = readFileSync(indexPath, 'utf8');
+      const bodyCloseIndex = indexHtml.toLowerCase().lastIndexOf('</body>');
+      assert.ok(bodyCloseIndex > 0, 'Built dist/index.html should include a closing body tag');
+      writeFileSync(indexPath, indexHtml.slice(0, bodyCloseIndex));
+
+      server = await startBuiltServer(isolatedCwd, {
+        APP_ENV: 'production',
+        NODE_ENV: undefined,
+      });
+
+      await assertLivenessAlive(server);
+
+      const ready = await fetchReadiness(server);
+      assert.equal(ready.status, 503, 'GET /api/health/ready should return HTTP 503 for truncated HTML markup');
+      assert.equal(ready.body.status, 'not-ready', 'GET /api/health/ready should report not-ready for truncated HTML');
+      assert.match(
+        String(ready.body.reason ?? ''),
+        /generated SPA document/i,
+        'Readiness failure should explain that the truncated document is not a valid generated SPA document',
+      );
+      assert.equal(ready.body.checks?.frontend, 'missing-artifacts');
+    } finally {
+      try {
+        if (server) {
+          await server.stop();
+        }
+      } finally {
+        rmSync(isolatedCwd, { recursive: true, force: true });
+      }
+    }
+  },
+);

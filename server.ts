@@ -19,8 +19,24 @@ async function startServer() {
   const PORT = serverConfig.port;
   const distPath = path.join(process.cwd(), 'dist');
 
-  const extractFrontendAssetReferences = (html: string): string[] => {
-    const references: string[] = [];
+  const stripHtmlComments = (html: string): string =>
+    html.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+
+  const isMinimalGeneratedSpaDocument = (html: string): boolean => {
+    const trimmedHtml = html.trim();
+    return (
+      /^<!doctype\s+html\b/i.test(trimmedHtml) &&
+      /<html\b[^>]*>/i.test(trimmedHtml) &&
+      /<\/html\s*>\s*$/i.test(trimmedHtml) &&
+      /<head\b[^>]*>[\s\S]*?<\/head\s*>/i.test(trimmedHtml) &&
+      /<body\b[^>]*>[\s\S]*?<\/body\s*>/i.test(trimmedHtml)
+    );
+  };
+
+  const extractFrontendAssetReferences = (
+    html: string
+  ): Array<{ reference: string; isScript: boolean }> => {
+    const references: Array<{ reference: string; isScript: boolean }> = [];
     const tagPattern = /<(script|link)\b([^>]*)>/gi;
     const attributePattern = /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/g;
     let tagMatch: RegExpExecArray | null;
@@ -41,7 +57,7 @@ async function startServer() {
       if (tagName === 'script') {
         const src = attributes.get('src');
         if (src) {
-          references.push(src);
+          references.push({ reference: src, isScript: true });
         }
         continue;
       }
@@ -49,7 +65,7 @@ async function startServer() {
       const relTokens = (attributes.get('rel') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
       const href = attributes.get('href');
       if (href && (relTokens.includes('stylesheet') || relTokens.includes('modulepreload'))) {
-        references.push(href);
+        references.push({ reference: href, isScript: false });
       }
     }
 
@@ -74,8 +90,17 @@ async function startServer() {
       return { ready: false, reason: 'Frontend build artifact dist/index.html is missing or unreadable' };
     }
 
-    const assetReferences = extractFrontendAssetReferences(indexHtml);
-    for (const reference of assetReferences) {
+    const sanitizedHtml = stripHtmlComments(indexHtml);
+    if (!isMinimalGeneratedSpaDocument(sanitizedHtml)) {
+      return {
+        ready: false,
+        reason: 'Frontend build artifact dist/index.html is not a minimal valid generated SPA document',
+      };
+    }
+
+    const assetReferences = extractFrontendAssetReferences(sanitizedHtml);
+    let hasLocalJavascriptEntrypoint = false;
+    for (const { reference, isScript } of assetReferences) {
       const trimmedReference = reference.trim();
       if (!trimmedReference || trimmedReference.startsWith('#')) {
         continue;
@@ -84,6 +109,10 @@ async function startServer() {
       // Ignore external URLs (including protocol-relative, data:, and blob: URLs).
       if (trimmedReference.startsWith('//') || /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmedReference)) {
         continue;
+      }
+
+      if (isScript) {
+        hasLocalJavascriptEntrypoint = true;
       }
 
       let resolvedUrl: URL;
@@ -131,6 +160,13 @@ async function startServer() {
           reason: `Frontend build artifact referenced by dist/index.html is missing or unreadable: ${displayAssetPath}`,
         };
       }
+    }
+
+    if (!hasLocalJavascriptEntrypoint) {
+      return {
+        ready: false,
+        reason: 'Frontend build artifact dist/index.html does not reference a local JavaScript entrypoint',
+      };
     }
 
     return { ready: true };
