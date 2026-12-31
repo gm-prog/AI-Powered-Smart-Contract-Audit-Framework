@@ -141,6 +141,16 @@ npm run test
 npm run build
 ```
 
+### Production Deployment
+Production deployments must set both `APP_ENV=production` and `NODE_ENV=production`:
+
+```bash
+APP_ENV=production NODE_ENV=production npm run build
+APP_ENV=production NODE_ENV=production npm start
+```
+
+`APP_ENV` takes precedence over `NODE_ENV` when resolving the server environment. Set both to `production` so build-time and runtime tooling use a consistent production configuration.
+
 ---
 
 ## Standards Reference

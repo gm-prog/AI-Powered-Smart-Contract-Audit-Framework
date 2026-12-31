@@ -8,7 +8,7 @@ import { runFuzzingAndEvmSimulation } from './src/utils/fuzzerEngine';
 import { generateRemediatedCode } from './src/utils/remediator';
 import { INITIAL_SECURITY_CHECKS } from './src/utils/securityAuditor';
 import { AuditReport, ObfuscationConfig, Vulnerability, SecurityCheckItem, AttackSimulationReport } from './src/types';
-import { serverConfig } from './server/config';
+import { resolveFrontendServingMode, serverConfig } from './server/config';
 import { logger, requestLoggerMiddleware } from './server/logger';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -949,8 +949,8 @@ Return your analysis in strict JSON format matching this schema:
     }
   });
 
-  // Vite middleware in dev / static in prod
-  if (process.env.NODE_ENV !== 'production') {
+  // Vite middleware in development/test; built dist + SPA fallback in staging/production
+  if (resolveFrontendServingMode(serverConfig.env) === 'vite') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
